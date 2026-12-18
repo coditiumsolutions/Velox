@@ -12,10 +12,11 @@ $loggedIn = !empty($user);
         <a class="topbar-brand" href="<?= $loggedIn ? '/dashboard' : '/' ?>">Velox</a>
         <nav class="topbar-nav topbar-nav-left" aria-label="Primary">
             <?php if ($loggedIn): ?>
-                <a class="<?= $active === 'dashboard' ? 'is-active' : '' ?>" href="/dashboard">Dashboard</a>
+                <a class="<?= $active === 'dashboard' ? 'is-active' : '' ?>" href="/dashboard">Main Interface</a>
+                <a class="<?= $active === 'setup' ? 'is-active' : '' ?>" href="/setup">Setup</a>
+            <?php else: ?>
+                <a class="<?= $active === 'home' ? 'is-active' : '' ?>" href="/">Home</a>
             <?php endif; ?>
-            <a class="<?= $active === 'home' ? 'is-active' : '' ?>" href="/">Home</a>
-            <a class="<?= $active === 'companies' ? 'is-active' : '' ?>" href="<?= $loggedIn ? '/companies' : '/login' ?>">Company Info</a>
         </nav>
         <nav class="topbar-nav topbar-nav-right" aria-label="Secondary">
             <a class="<?= $active === 'services' ? 'is-active' : '' ?>" href="/#services">Services</a>
@@ -32,10 +33,11 @@ $loggedIn = !empty($user);
 <div class="mobile-drawer" data-mobile-drawer hidden>
     <button type="button" class="mobile-drawer-close" data-mobile-close aria-label="Close menu">×</button>
     <?php if ($loggedIn): ?>
-        <a href="/dashboard">Dashboard</a>
+        <a href="/dashboard">Main Interface</a>
+        <a href="/setup">Setup</a>
+    <?php else: ?>
+        <a href="/">Home</a>
     <?php endif; ?>
-    <a href="/">Home</a>
-    <a href="<?= $loggedIn ? '/companies' : '/login' ?>">Company Info</a>
     <a href="/#services" data-mobile-close>Services</a>
     <?php if ($loggedIn): ?>
         <a href="/logout">Logout</a>

@@ -13,7 +13,7 @@ $money = static function ($value): string {
 
 /** @var array{type:string,message:string}|null $flash */
 $tab = (string) ($_GET['tab'] ?? 'overview');
-if (!in_array($tab, ['overview', 'directors', 'charges'], true)) {
+if (!in_array($tab, ['overview', 'directors', 'charges', 'reports'], true)) {
     $tab = 'overview';
 }
 ?>
@@ -33,6 +33,7 @@ if (!in_array($tab, ['overview', 'directors', 'charges'], true)) {
         <a class="<?= $tab === 'overview' ? 'active' : '' ?>" href="?tab=overview">Overview</a>
         <a class="<?= $tab === 'directors' ? 'active' : '' ?>" href="?tab=directors">Directors (<?= count($directors) ?>)</a>
         <a class="<?= $tab === 'charges' ? 'active' : '' ?>" href="?tab=charges">Charges (<?= count($charges) ?>)</a>
+        <a class="<?= $tab === 'reports' ? 'active' : '' ?>" href="?tab=reports">Reports</a>
     </nav>
 
     <div class="record-actions">
@@ -96,7 +97,7 @@ if (!in_array($tab, ['overview', 'directors', 'charges'], true)) {
                 </tbody>
             </table>
         </div>
-    <?php else: ?>
+    <?php elseif ($tab === 'charges'): ?>
         <div class="table-wrap">
             <table class="data">
                 <thead>
@@ -123,6 +124,29 @@ if (!in_array($tab, ['overview', 'directors', 'charges'], true)) {
                 <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+    <?php else: ?>
+        <div class="detail-grid">
+            <dl class="kv">
+                <dt>Directors on record</dt>
+                <dd><?= count($directors) ?></dd>
+                <dt>Charges on record</dt>
+                <dd><?= count($charges) ?></dd>
+                <dt>Latest Form A</dt>
+                <dd><?= View::e((string) ($company['LatestFormADate'] ?? '—')) ?></dd>
+                <dt>Latest Form 29</dt>
+                <dd><?= View::e((string) ($company['LatestForm29Date'] ?? '—')) ?></dd>
+            </dl>
+            <dl class="kv">
+                <dt>Legal advisor</dt>
+                <dd><?= View::e((string) ($company['LegalAdvisor'] ?? '—')) ?></dd>
+                <dt>Auditor</dt>
+                <dd><?= View::e((string) ($company['AuditorName'] ?? '—')) ?></dd>
+                <dt>Authorized capital</dt>
+                <dd><?= View::e($money($company['AuthorizedCapital'] ?? null)) ?></dd>
+                <dt>Paid-up capital</dt>
+                <dd><?= View::e($money($company['PaidUpCapital'] ?? null)) ?></dd>
+            </dl>
         </div>
     <?php endif; ?>
 </section>

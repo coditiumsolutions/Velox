@@ -6,6 +6,9 @@ dbinfo.txt
 sql/mysql_hostinger.cnf
 .env.hostinger
 
+# Local Hostinger deploy metadata
+.hostinger/
+
 # Dependencies
 /vendor/
 
@@ -26,6 +29,7 @@ Desktop.ini
 !/storage/logs/.gitkeep
 /storage/cache/*
 !/storage/cache/.gitkeep
+/storage/settings.json
 
 # Composer
 composer.phar

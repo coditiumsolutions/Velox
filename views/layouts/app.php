@@ -4,8 +4,27 @@ use Velox\View;
 /** @var string $title */
 /** @var array{id:int,name:string,email:string}|null $user */
 $current = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$active = str_starts_with($current, '/companies') ? 'companies' : 'dashboard';
 $sticky = true;
+$companyMatch = [];
+$companyIdFromUrl = preg_match('#^/companies/(\d+)$#', $current, $companyMatch) ? (int) $companyMatch[1] : 0;
+if ($companyIdFromUrl > 0) {
+    $_SESSION['last_company_id'] = $companyIdFromUrl;
+}
+$isSetup = str_starts_with($current, '/setup');
+$setupSection = match (true) {
+    str_starts_with($current, '/setup/configs') => 'configs',
+    str_starts_with($current, '/setup/password') => 'password',
+    default => 'users',
+};
+$active = match (true) {
+    $isSetup => 'setup',
+    str_starts_with($current, '/excel') => 'excel',
+    str_starts_with($current, '/directors') => 'directors',
+    str_starts_with($current, '/charges') => 'charges',
+    str_starts_with($current, '/reports') => 'reports',
+    str_starts_with($current, '/companies') => 'companies',
+    default => 'dashboard',
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -30,8 +49,18 @@ $sticky = true;
             <button type="button" class="sidebar-close-btn" data-sidebar-close aria-label="Hide sidebar">×</button>
         </div>
         <nav class="app-nav">
-            <a href="/dashboard" class="<?= str_starts_with($current, '/dashboard') ? 'active' : '' ?>">Dashboard</a>
-            <a href="/companies" class="<?= str_starts_with($current, '/companies') ? 'active' : '' ?>">Companies</a>
+            <?php if ($isSetup): ?>
+                <a href="/setup/users" class="<?= $setupSection === 'users' ? 'active' : '' ?>">Users</a>
+                <a href="/setup/configs" class="<?= $setupSection === 'configs' ? 'active' : '' ?>">Configs</a>
+                <a href="/setup/password" class="<?= $setupSection === 'password' ? 'active' : '' ?>">Change Passwords</a>
+            <?php else: ?>
+                <a href="/dashboard" class="<?= $active === 'dashboard' ? 'active' : '' ?>">Dashboard</a>
+                <a href="/companies" class="<?= $active === 'companies' ? 'active' : '' ?>">Companies</a>
+                <a href="/directors" class="<?= $active === 'directors' ? 'active' : '' ?>">Directors</a>
+                <a href="/charges" class="<?= $active === 'charges' ? 'active' : '' ?>">Charges</a>
+                <a href="/reports" class="<?= $active === 'reports' ? 'active' : '' ?>">Reports</a>
+                <a href="/excel" class="<?= $active === 'excel' ? 'active' : '' ?>">Excel</a>
+            <?php endif; ?>
         </nav>
         <form method="post" action="/logout" class="sidebar-logout">
             <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">

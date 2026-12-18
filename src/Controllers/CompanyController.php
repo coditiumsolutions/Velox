@@ -26,8 +26,11 @@ final class CompanyController
         $where = '';
 
         if ($q !== '') {
-            $where = 'WHERE CompanyName LIKE :q OR RegistrationNo LIKE :q OR RegisteredAddress LIKE :q';
-            $params[':q'] = '%' . $q . '%';
+            $where = 'WHERE CompanyName LIKE :q1 OR RegistrationNo LIKE :q2 OR RegisteredAddress LIKE :q3';
+            $like = '%' . $q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
         }
 
         $countStmt = $pdo->prepare("SELECT COUNT(*) FROM Companies {$where}");

@@ -90,7 +90,7 @@ final class AuthController
     public function logout(): void
     {
         Auth::logout();
-        header('Location: /login');
+        header('Location: /');
         exit;
     }
 }
