@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+dbinfo.txt
+sql/mysql_hostinger.cnf
+.env.hostinger
+
+# Dependencies
+/vendor/
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & cache
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+
+# Composer
+composer.phar
+composer.lock
+
+# Large media (exceeds GitHub 100MB limit)
+/public/assets/video/*.mp4
+!/public/assets/video/.gitkeep
