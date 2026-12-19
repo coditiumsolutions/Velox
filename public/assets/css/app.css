@@ -1029,6 +1029,30 @@ table.data a { color: var(--accent-deep); font-weight: 600; }
   padding: 0.15rem 0.9rem 0.75rem;
 }
 
+.company-record-form .form-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+  align-items: stretch;
+}
+
+.company-record-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.85rem;
+  border-bottom: 1px solid #1565c0;
+}
+
+.company-record-form .form-row-span {
+  grid-template-columns: 1fr;
+}
+
+.company-record-form .form-group,
+.company-record-form .form-span-2 {
+  grid-column: auto;
+  align-items: center;
+  padding: 0.4rem 0.75rem 0.4rem 0;
+}
+
 .charge-form .form-grid,
 .shareholder-form .form-grid {
   gap: 0;
@@ -1060,6 +1084,10 @@ table.data a { color: var(--accent-deep); font-weight: 600; }
   .form-span-2 {
     grid-template-columns: 1fr;
     grid-column: auto;
+  }
+
+  .company-record-form .form-row {
+    grid-template-columns: 1fr;
   }
 }
 
