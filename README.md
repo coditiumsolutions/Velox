@@ -38,7 +38,13 @@ Then open http://localhost:8000
 
 ## Hostinger deploy
 
-1. Point the subdomain document root to the `public` folder.
+Pushes to `main` run `.github/workflows/deploy.yml` and publish the app to https://velox.coditium.com/.
+
+The workflow installs Composer dependencies, syncs application files to the Hostinger site folder, copies `public/` into `public_html`, and writes the production `.env` from GitHub Actions variables and secrets.
+
+Manual checklist if you deploy by hand:
+
+1. Point the subdomain document root to the `public` folder, or copy `public/` into `public_html` when the app files live one level above it.
 2. Copy `.env` (or `.env.hostinger`) with production DB settings.
 3. Ensure Remote MySQL allows the server (usually `localhost` on Hostinger — set `DB_HOST=localhost` when the app runs on the same server).
 
