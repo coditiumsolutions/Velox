@@ -18,11 +18,13 @@ final class CompanyImporter
         'reg. no' => 'RegistrationNo',
         'company' => 'CompanyName',
         'company name' => 'CompanyName',
+        'name of company' => 'CompanyName',
         'companyname' => 'CompanyName',
         'registered office' => 'RegisteredAddress',
         'registered address' => 'RegisteredAddress',
         'registeredaddress' => 'RegisteredAddress',
         'address' => 'RegisteredAddress',
+        'province' => 'Province',
         'date incorporated' => 'DateOfIncorporation',
         'date of incorporation' => 'DateOfIncorporation',
         'dateofincorporation' => 'DateOfIncorporation',
@@ -30,18 +32,33 @@ final class CompanyImporter
         'paid up shares' => 'SharesIssued',
         'shares issued' => 'SharesIssued',
         'sharesissued' => 'SharesIssued',
+        'divided into paid-up' => 'SharesIssued',
+        'divided into paid up' => 'SharesIssued',
+        'divide into paid up' => 'SharesIssued',
+        'divideintopaidup' => 'SharesIssued',
         'number of shares' => 'TotalShares',
         'total shares' => 'TotalShares',
         'totalshares' => 'TotalShares',
+        'divided into' => 'TotalShares',
+        'dividedinto' => 'TotalShares',
+        'share' => 'ParValue',
+        'par value' => 'ParValue',
+        'parvalue' => 'ParValue',
         'authorized capital' => 'AuthorizedCapital',
         'authorised capital' => 'AuthorizedCapital',
+        'authorize capital' => 'AuthorizedCapital',
         'authorizedcapital' => 'AuthorizedCapital',
         'paid up capital' => 'PaidUpCapital',
         'paid-up capital' => 'PaidUpCapital',
         'paidupcapital' => 'PaidUpCapital',
+        'share paid-up' => 'SharePaidUp',
+        'share paid up' => 'SharePaidUp',
+        'sharepaidup' => 'SharePaidUp',
         'nature of business' => 'NatureOfBusiness',
+        'line of business' => 'NatureOfBusiness',
         'natureofbusiness' => 'NatureOfBusiness',
         'ceo' => 'CEO',
+        'chief executive' => 'CEO',
         'company secretary' => 'CompanySecretary',
         'auditor' => 'AuditorName',
         'auditor name' => 'AuditorName',
@@ -61,13 +78,13 @@ final class CompanyImporter
 
         $insert = $pdo->prepare(
             'INSERT INTO Companies (
-                RegistrationNo, CompanyName, RegisteredAddress, DateOfIncorporation,
-                NatureOfBusiness, TotalShares, AuthorizedCapital, SharesIssued, PaidUpCapital,
-                AuditorName, LegalAdvisor, CEO, CompanySecretary
+                RegistrationNo, CompanyName, RegisteredAddress, Province, DateOfIncorporation,
+                NatureOfBusiness, TotalShares, ParValue, AuthorizedCapital, SharesIssued, PaidUpCapital,
+                SharePaidUp, AuditorName, LegalAdvisor, CEO, CompanySecretary
             ) VALUES (
-                :RegistrationNo, :CompanyName, :RegisteredAddress, :DateOfIncorporation,
-                :NatureOfBusiness, :TotalShares, :AuthorizedCapital, :SharesIssued, :PaidUpCapital,
-                :AuditorName, :LegalAdvisor, :CEO, :CompanySecretary
+                :RegistrationNo, :CompanyName, :RegisteredAddress, :Province, :DateOfIncorporation,
+                :NatureOfBusiness, :TotalShares, :ParValue, :AuthorizedCapital, :SharesIssued, :PaidUpCapital,
+                :SharePaidUp, :AuditorName, :LegalAdvisor, :CEO, :CompanySecretary
             )'
         );
 
@@ -75,12 +92,15 @@ final class CompanyImporter
             'UPDATE Companies SET
                 CompanyName = :CompanyName,
                 RegisteredAddress = :RegisteredAddress,
+                Province = :Province,
                 DateOfIncorporation = :DateOfIncorporation,
                 NatureOfBusiness = :NatureOfBusiness,
                 TotalShares = :TotalShares,
+                ParValue = :ParValue,
                 AuthorizedCapital = :AuthorizedCapital,
                 SharesIssued = :SharesIssued,
                 PaidUpCapital = :PaidUpCapital,
+                SharePaidUp = :SharePaidUp,
                 AuditorName = :AuditorName,
                 LegalAdvisor = :LegalAdvisor,
                 CEO = :CEO,
@@ -88,7 +108,12 @@ final class CompanyImporter
              WHERE RegistrationNo = :RegistrationNo'
         );
 
-        $find = $pdo->prepare('SELECT CompanyID FROM Companies WHERE RegistrationNo = :RegistrationNo LIMIT 1');
+        $find = $pdo->prepare(
+            'SELECT CompanyID, Province, ParValue, SharePaidUp
+             FROM Companies
+             WHERE RegistrationNo = :RegistrationNo
+             LIMIT 1'
+        );
 
         foreach ($rows as $index => $raw) {
             $rowNum = $index + 2;
@@ -111,12 +136,15 @@ final class CompanyImporter
                 ':RegistrationNo' => $reg,
                 ':CompanyName' => mb_substr($name, 0, 250),
                 ':RegisteredAddress' => mb_substr($address, 0, 500),
+                ':Province' => $this->nullableString($mapped['Province'] ?? null, 120),
                 ':DateOfIncorporation' => $this->parseDate($mapped['DateOfIncorporation'] ?? null),
                 ':NatureOfBusiness' => $this->nullableString($mapped['NatureOfBusiness'] ?? null, 250),
                 ':TotalShares' => $this->parseInt($mapped['TotalShares'] ?? null),
+                ':ParValue' => $this->parseDecimal($mapped['ParValue'] ?? null),
                 ':AuthorizedCapital' => $this->parseDecimal($mapped['AuthorizedCapital'] ?? null),
                 ':SharesIssued' => $this->parseInt($mapped['SharesIssued'] ?? null),
                 ':PaidUpCapital' => $this->parseDecimal($mapped['PaidUpCapital'] ?? null),
+                ':SharePaidUp' => $this->parseDecimal($mapped['SharePaidUp'] ?? null),
                 ':AuditorName' => $this->nullableString($mapped['AuditorName'] ?? null, 250),
                 ':LegalAdvisor' => $this->nullableString($mapped['LegalAdvisor'] ?? null, 250),
                 ':CEO' => $this->nullableString($mapped['CEO'] ?? null, 250),
@@ -125,9 +153,18 @@ final class CompanyImporter
 
             try {
                 $find->execute([':RegistrationNo' => $reg]);
-                $existing = $find->fetchColumn();
+                $existing = $find->fetch();
 
                 if ($existing) {
+                    if (!array_key_exists('Province', $mapped)) {
+                        $bind[':Province'] = $existing['Province'];
+                    }
+                    if (!array_key_exists('ParValue', $mapped)) {
+                        $bind[':ParValue'] = $existing['ParValue'];
+                    }
+                    if (!array_key_exists('SharePaidUp', $mapped)) {
+                        $bind[':SharePaidUp'] = $existing['SharePaidUp'];
+                    }
                     $update->execute($bind);
                     $updated++;
                 } else {

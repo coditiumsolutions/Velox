@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Velox\Controllers;
 
+use PDO;
 use Velox\Auth;
 use Velox\Database;
 use Velox\View;
@@ -39,6 +40,7 @@ final class ReportController
                     c.AuthorizedCapital, c.PaidUpCapital, c.AuditorName,
                     c.LatestFormADate, c.LatestForm29Date,
                     (SELECT COUNT(*) FROM CompanyDirectors d WHERE d.CompanyID = c.CompanyID) AS DirectorCount,
+                    (SELECT COUNT(*) FROM CompanyShareholders s WHERE s.CompanyID = c.CompanyID) AS ShareholderCount,
                     (SELECT COUNT(*) FROM CompanyCharges ch WHERE ch.CompanyID = c.CompanyID) AS ChargeCount
              FROM Companies c
              {$where}
@@ -46,6 +48,9 @@ final class ReportController
              LIMIT {$perPage} OFFSET {$offset}"
         );
         $stmt->execute($params);
+
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
 
         View::render('reports/index', [
             'title' => 'Reports — Velox',
@@ -55,6 +60,183 @@ final class ReportController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
+            'flash' => $flash,
         ], 'layouts/app');
+    }
+
+    public function show(string $id): void
+    {
+        Auth::requireLogin();
+
+        $companyId = (int) $id;
+        $company = $this->findCompany($companyId);
+        if (!$company) {
+            http_response_code(404);
+            View::render('errors/404', [
+                'title' => 'Company not found',
+                'user' => Auth::user(),
+            ], 'layouts/app');
+            return;
+        }
+
+        $pdo = Database::connection();
+
+        $directors = $pdo->prepare(
+            'SELECT DirectorName, DateOfAppointment, NoOfShares, CNICNumber, Address
+             FROM CompanyDirectors
+             WHERE CompanyID = :id
+             ORDER BY DirectorName ASC'
+        );
+        $directors->execute([':id' => $companyId]);
+
+        $shareholders = $pdo->prepare(
+            'SELECT ShareholderName, NoOfShares
+             FROM CompanyShareholders
+             WHERE CompanyID = :id
+             ORDER BY ShareholderName ASC'
+        );
+        $shareholders->execute([':id' => $companyId]);
+
+        $charges = $pdo->prepare(
+            'SELECT SrNo, DateOfInstrument, DescriptionOfInstrument, DateOfCertificate,
+                    Amount, ParticularsOfProperty, Remarks, BankType, DateSatisfied,
+                    Form, RankingOfCharge, DescriptionOfSecurities
+             FROM CompanyCharges
+             WHERE CompanyID = :id
+             ORDER BY DateOfInstrument ASC, SrNo ASC'
+        );
+        $charges->execute([':id' => $companyId]);
+
+        $contents = $pdo->prepare(
+            "SELECT cfg.ConfigValue
+             FROM CompanyReportContents r
+             INNER JOIN Configurations cfg ON cfg.ConfigID = r.ConfigID
+             WHERE r.CompanyID = :id AND cfg.ConfigKey = 'contents' AND cfg.IsActive = 1
+             ORDER BY cfg.SortOrder ASC, cfg.ConfigValue ASC"
+        );
+        $contents->execute([':id' => $companyId]);
+
+        $chargeRows = $charges->fetchAll();
+        foreach ($chargeRows as &$chargeRow) {
+            $chargeRow['BankName'] = $this->bankName($chargeRow);
+        }
+        unset($chargeRow);
+        $contentValues = array_map(
+            static fn(array $row): string => (string) $row['ConfigValue'],
+            $contents->fetchAll()
+        );
+
+        View::render('reports/show', [
+            'title' => 'Search Report — ' . $company['CompanyName'],
+            'company' => $company,
+            'directors' => $directors->fetchAll(),
+            'shareholders' => $shareholders->fetchAll(),
+            'charges' => $chargeRows,
+            'contents' => $contentValues,
+            'chargeSections' => $this->chargeSections($chargeRows, $contentValues),
+            'printedOn' => date('d-m-Y'),
+        ], 'layouts/print');
+    }
+
+    /** @return array<string, mixed>|null */
+    private function findCompany(int $id): ?array
+    {
+        if ($id <= 0) {
+            return null;
+        }
+
+        $stmt = Database::connection()->prepare('SELECT * FROM Companies WHERE CompanyID = :id LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $charges
+     * @param list<string> $contents
+     * @return list<array{title:string,type:string,groups:array<string, list<array<string, mixed>>>}>
+     */
+    private function chargeSections(array $charges, array $contents): array
+    {
+        $selected = $contents;
+        if (!$selected && $charges) {
+            $selected = ['Summary of Charges Date Wise'];
+        }
+
+        $sections = [];
+        foreach ($selected as $content) {
+            $key = strtolower($content);
+            if (str_contains($key, 'bank wise')) {
+                $sections[] = [
+                    'title' => 'SUMMARY OF CHARGES (BANK WISE)',
+                    'type' => 'bank',
+                    'groups' => $this->groupCharges($charges, static fn(array $charge): string => (string) ($charge['BankName'] ?? 'Unspecified Bank')),
+                ];
+            } elseif (str_contains($key, 'security wise')) {
+                $sections[] = [
+                    'title' => 'SUMMARY OF CHARGES (SECURITY WISE)',
+                    'type' => 'security',
+                    'groups' => $this->groupCharges($charges, function (array $charge): string {
+                        $label = trim((string) ($charge['DescriptionOfInstrument'] ?? ''));
+                        return $label !== '' ? $label : 'Unspecified security';
+                    }),
+                ];
+            } elseif (str_contains($key, 'date wise')) {
+                $sections[] = [
+                    'title' => 'SUMMARY OF CHARGES (DATE WISE)',
+                    'type' => 'date',
+                    'groups' => ['Charges' => $charges],
+                ];
+            } elseif (str_contains($key, 'joint')) {
+                $joint = array_values(array_filter(
+                    $charges,
+                    static fn(array $charge): bool => strcasecmp((string) ($charge['BankType'] ?? ''), 'Multiple') === 0
+                ));
+                $sections[] = [
+                    'title' => 'SUMMARY OF JOINT CHARGES',
+                    'type' => 'date',
+                    'groups' => ['Joint charges' => $joint ?: $charges],
+                ];
+            }
+        }
+
+        return $sections;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $charges
+     * @param callable(array<string, mixed>): string $labeler
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function groupCharges(array $charges, callable $labeler): array
+    {
+        $groups = [];
+        foreach ($charges as $charge) {
+            $label = trim($labeler($charge));
+            if ($label === '') {
+                $label = 'Unspecified';
+            }
+            $groups[$label][] = $charge;
+        }
+        ksort($groups, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $groups;
+    }
+
+    /** @param array<string, mixed> $charge */
+    private function bankName(array $charge): string
+    {
+        $text = trim(
+            (string) ($charge['ParticularsOfProperty'] ?? '') . ' '
+            . (string) ($charge['DescriptionOfInstrument'] ?? '') . ' '
+            . (string) ($charge['Remarks'] ?? '')
+        );
+
+        if (preg_match('/([A-Z][A-Za-z0-9&.,\'()\/ -]{1,70}(?:Bank|BANK)(?:\s+(?:Limited|Ltd\.?|LIMITED))?)/', $text, $match)) {
+            return trim(preg_replace('/\s+/', ' ', $match[1]) ?? $match[1]);
+        }
+
+        return 'Unspecified Bank';
     }
 }

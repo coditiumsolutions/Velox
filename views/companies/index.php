@@ -26,7 +26,7 @@ $money = static function ($value): string {
         </div>
         <div class="panel-head-actions">
             <form class="search-form" method="get" action="/companies">
-                <input type="search" name="q" value="<?= View::e($q) ?>" placeholder="Search name, reg. no, address">
+                <input type="search" name="q" value="<?= View::e($q) ?>" placeholder="Search name, reg. no, office">
                 <button class="btn btn-primary" type="submit">Search</button>
             </form>
             <a class="btn btn-accent" href="/companies/create">New Record</a>

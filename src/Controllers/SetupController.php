@@ -289,9 +289,64 @@ final class SetupController
             'title' => 'Configs — Setup — Velox',
             'user' => Auth::user(),
             'settings' => $settings,
+            'contents' => $this->contentConfigs(),
             'errors' => [],
             'flash' => $flash,
         ], 'layouts/app');
+    }
+
+    public function storeContent(): void
+    {
+        Auth::requireLogin();
+        $this->assertCsrf();
+
+        $value = trim((string) ($_POST['config_value'] ?? ''));
+        if ($value === '') {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Content value is required.'];
+            header('Location: /setup/configs');
+            exit;
+        }
+
+        $value = mb_substr($value, 0, 250);
+        $pdo = Database::connection();
+        $exists = $pdo->prepare(
+            "SELECT ConfigID FROM Configurations WHERE ConfigKey = 'contents' AND ConfigValue = :value LIMIT 1"
+        );
+        $exists->execute([':value' => $value]);
+        if ($exists->fetchColumn()) {
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'This content already exists.'];
+            header('Location: /setup/configs');
+            exit;
+        }
+
+        $next = (int) $pdo->query(
+            "SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM Configurations WHERE ConfigKey = 'contents'"
+        )->fetchColumn();
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO Configurations (ConfigKey, ConfigValue, SortOrder) VALUES ('contents', :value, :sort)"
+        );
+        $stmt->execute([':value' => $value, ':sort' => $next]);
+
+        $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Content added.'];
+        header('Location: /setup/configs');
+        exit;
+    }
+
+    public function destroyContent(string $id): void
+    {
+        Auth::requireLogin();
+        $this->assertCsrf();
+
+        $configId = (int) $id;
+        $stmt = Database::connection()->prepare(
+            "DELETE FROM Configurations WHERE ConfigID = :id AND ConfigKey = 'contents'"
+        );
+        $stmt->execute([':id' => $configId]);
+
+        $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Content deleted.'];
+        header('Location: /setup/configs');
+        exit;
     }
 
     public function saveConfigs(): void
@@ -325,6 +380,7 @@ final class SetupController
                 'title' => 'Configs — Setup — Velox',
                 'user' => Auth::user(),
                 'settings' => $settings,
+                'contents' => $this->contentConfigs(),
                 'errors' => $errors,
                 'flash' => null,
             ], 'layouts/app');
@@ -406,6 +462,19 @@ final class SetupController
         $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Password updated successfully.'];
         header('Location: /setup/password');
         exit;
+    }
+
+    /** @return list<array{ConfigID:int|string,ConfigKey:string,ConfigValue:string,SortOrder:int|string}> */
+    private function contentConfigs(): array
+    {
+        return Database::connection()
+            ->query(
+                "SELECT ConfigID, ConfigKey, ConfigValue, SortOrder
+                 FROM Configurations
+                 WHERE ConfigKey = 'contents'
+                 ORDER BY SortOrder ASC, ConfigValue ASC"
+            )
+            ->fetchAll();
     }
 
     /** @return array{app_name:string,support_email:string,timezone:string} */

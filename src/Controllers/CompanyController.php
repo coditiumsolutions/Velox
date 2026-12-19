@@ -98,14 +98,14 @@ final class CompanyController
             $pdo = Database::connection();
             $stmt = $pdo->prepare(
                 'INSERT INTO Companies (
-                    RegistrationNo, CompanyName, RegisteredAddress, DateOfIncorporation,
+                    RegistrationNo, CompanyName, RegisteredAddress, Province, DateOfIncorporation,
                     NatureOfBusiness, TotalShares, ParValue, AuthorizedCapital,
-                    SharesIssued, PaidUpCapital, AuditorName, LegalAdvisor,
+                    SharesIssued, PaidUpCapital, SharePaidUp, AuditorName, LegalAdvisor,
                     CEO, CompanySecretary, LatestFormADate, LatestForm29Date
                 ) VALUES (
-                    :RegistrationNo, :CompanyName, :RegisteredAddress, :DateOfIncorporation,
+                    :RegistrationNo, :CompanyName, :RegisteredAddress, :Province, :DateOfIncorporation,
                     :NatureOfBusiness, :TotalShares, :ParValue, :AuthorizedCapital,
-                    :SharesIssued, :PaidUpCapital, :AuditorName, :LegalAdvisor,
+                    :SharesIssued, :PaidUpCapital, :SharePaidUp, :AuditorName, :LegalAdvisor,
                     :CEO, :CompanySecretary, :LatestFormADate, :LatestForm29Date
                 )'
             );
@@ -146,6 +146,11 @@ final class CompanyController
         );
         $charges->execute([':id' => (int) $id]);
 
+        $shareholders = $pdo->prepare(
+            'SELECT * FROM CompanyShareholders WHERE CompanyID = :id ORDER BY ShareholderName ASC'
+        );
+        $shareholders->execute([':id' => (int) $id]);
+
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
@@ -155,8 +160,72 @@ final class CompanyController
             'company' => $company,
             'directors' => $directors->fetchAll(),
             'charges' => $charges->fetchAll(),
+            'shareholders' => $shareholders->fetchAll(),
+            'contentOptions' => $this->contentOptions(),
+            'selectedContentIds' => $this->selectedContentIds((int) $id),
             'flash' => $flash,
         ], 'layouts/app');
+    }
+
+    public function saveContextReport(string $id): void
+    {
+        Auth::requireLogin();
+        $this->assertCsrf();
+
+        $companyId = (int) $id;
+        $company = $this->findCompany($companyId);
+        if (!$company) {
+            $this->notFound();
+            return;
+        }
+
+        $posted = $_POST['contents'] ?? [];
+        if (!is_array($posted)) {
+            $posted = [];
+        }
+
+        $allowed = [];
+        foreach ($this->contentOptions() as $option) {
+            $allowed[(int) $option['ConfigID']] = true;
+        }
+
+        $selected = [];
+        foreach ($posted as $configId) {
+            $configId = (int) $configId;
+            if ($configId > 0 && isset($allowed[$configId])) {
+                $selected[$configId] = $configId;
+            }
+        }
+
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $delete = $pdo->prepare('DELETE FROM CompanyReportContents WHERE CompanyID = :id');
+            $delete->execute([':id' => $companyId]);
+
+            if ($selected) {
+                $insert = $pdo->prepare(
+                    'INSERT INTO CompanyReportContents (CompanyID, ConfigID) VALUES (:company_id, :config_id)'
+                );
+                foreach ($selected as $configId) {
+                    $insert->execute([
+                        ':company_id' => $companyId,
+                        ':config_id' => $configId,
+                    ]);
+                }
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Could not save context report contents.'];
+            header('Location: /companies/' . $companyId . '?tab=contextreport');
+            exit;
+        }
+
+        $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Context report contents saved.'];
+        header('Location: /companies/' . $companyId . '?tab=contextreport');
+        exit;
     }
 
     public function edit(string $id): void
@@ -210,6 +279,7 @@ final class CompanyController
                     RegistrationNo = :RegistrationNo,
                     CompanyName = :CompanyName,
                     RegisteredAddress = :RegisteredAddress,
+                    Province = :Province,
                     DateOfIncorporation = :DateOfIncorporation,
                     NatureOfBusiness = :NatureOfBusiness,
                     TotalShares = :TotalShares,
@@ -217,6 +287,7 @@ final class CompanyController
                     AuthorizedCapital = :AuthorizedCapital,
                     SharesIssued = :SharesIssued,
                     PaidUpCapital = :PaidUpCapital,
+                    SharePaidUp = :SharePaidUp,
                     AuditorName = :AuditorName,
                     LegalAdvisor = :LegalAdvisor,
                     CEO = :CEO,
@@ -271,6 +342,7 @@ final class CompanyController
             'RegistrationNo' => '',
             'CompanyName' => '',
             'RegisteredAddress' => '',
+            'Province' => '',
             'DateOfIncorporation' => '',
             'NatureOfBusiness' => '',
             'TotalShares' => '',
@@ -278,6 +350,7 @@ final class CompanyController
             'AuthorizedCapital' => '',
             'SharesIssued' => '',
             'PaidUpCapital' => '',
+            'SharePaidUp' => '',
             'AuditorName' => '',
             'LegalAdvisor' => '',
             'CEO' => '',
@@ -294,6 +367,7 @@ final class CompanyController
             'RegistrationNo' => trim((string) ($_POST['RegistrationNo'] ?? '')),
             'CompanyName' => trim((string) ($_POST['CompanyName'] ?? '')),
             'RegisteredAddress' => trim((string) ($_POST['RegisteredAddress'] ?? '')),
+            'Province' => trim((string) ($_POST['Province'] ?? '')),
             'DateOfIncorporation' => trim((string) ($_POST['DateOfIncorporation'] ?? '')),
             'NatureOfBusiness' => trim((string) ($_POST['NatureOfBusiness'] ?? '')),
             'TotalShares' => trim((string) ($_POST['TotalShares'] ?? '')),
@@ -301,6 +375,7 @@ final class CompanyController
             'AuthorizedCapital' => trim((string) ($_POST['AuthorizedCapital'] ?? '')),
             'SharesIssued' => trim((string) ($_POST['SharesIssued'] ?? '')),
             'PaidUpCapital' => trim((string) ($_POST['PaidUpCapital'] ?? '')),
+            'SharePaidUp' => trim((string) ($_POST['SharePaidUp'] ?? '')),
             'AuditorName' => trim((string) ($_POST['AuditorName'] ?? '')),
             'LegalAdvisor' => trim((string) ($_POST['LegalAdvisor'] ?? '')),
             'CEO' => trim((string) ($_POST['CEO'] ?? '')),
@@ -314,16 +389,17 @@ final class CompanyController
             $errors['RegistrationNo'] = 'Registration number is required.';
         }
         if ($values['CompanyName'] === '') {
-            $errors['CompanyName'] = 'Company name is required.';
+            $errors['CompanyName'] = 'Name of company is required.';
         }
         if ($values['RegisteredAddress'] === '') {
-            $errors['RegisteredAddress'] = 'Registered address is required.';
+            $errors['RegisteredAddress'] = 'Registered office is required.';
         }
 
         $bind = [
             ':RegistrationNo' => mb_substr($values['RegistrationNo'], 0, 30),
             ':CompanyName' => mb_substr($values['CompanyName'], 0, 250),
             ':RegisteredAddress' => mb_substr($values['RegisteredAddress'], 0, 500),
+            ':Province' => $this->nullableString($values['Province'], 120),
             ':DateOfIncorporation' => $this->nullableDate($values['DateOfIncorporation']),
             ':NatureOfBusiness' => $this->nullableString($values['NatureOfBusiness'], 250),
             ':TotalShares' => $this->nullableInt($values['TotalShares']),
@@ -331,6 +407,7 @@ final class CompanyController
             ':AuthorizedCapital' => $this->nullableDecimal($values['AuthorizedCapital']),
             ':SharesIssued' => $this->nullableInt($values['SharesIssued']),
             ':PaidUpCapital' => $this->nullableDecimal($values['PaidUpCapital']),
+            ':SharePaidUp' => $this->nullableDecimal($values['SharePaidUp']),
             ':AuditorName' => $this->nullableString($values['AuditorName'], 250),
             ':LegalAdvisor' => $this->nullableString($values['LegalAdvisor'], 250),
             ':CEO' => $this->nullableString($values['CEO'], 250),
@@ -374,6 +451,30 @@ final class CompanyController
             return null;
         }
         return number_format((float) $value, 2, '.', '');
+    }
+
+    /** @return list<array{ConfigID:int|string,ConfigValue:string}> */
+    private function contentOptions(): array
+    {
+        return Database::connection()
+            ->query(
+                "SELECT ConfigID, ConfigValue
+                 FROM Configurations
+                 WHERE ConfigKey = 'contents' AND IsActive = 1
+                 ORDER BY SortOrder ASC, ConfigValue ASC"
+            )
+            ->fetchAll();
+    }
+
+    /** @return list<int> */
+    private function selectedContentIds(int $companyId): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT ConfigID FROM CompanyReportContents WHERE CompanyID = :id'
+        );
+        $stmt->execute([':id' => $companyId]);
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /** @return array<string, mixed>|null */

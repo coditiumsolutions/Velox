@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS Companies (
     RegistrationNo VARCHAR(30) NOT NULL UNIQUE,
     CompanyName VARCHAR(250) NOT NULL,
     RegisteredAddress VARCHAR(500) NOT NULL,
+    Province VARCHAR(120) NULL,
     DateOfIncorporation DATE,
     NatureOfBusiness VARCHAR(250),
     TotalShares BIGINT,
@@ -13,6 +14,7 @@ CREATE TABLE IF NOT EXISTS Companies (
     AuthorizedCapital DECIMAL(18,2),
     SharesIssued BIGINT,
     PaidUpCapital DECIMAL(18,2),
+    SharePaidUp DECIMAL(18,2),
     AuditorName VARCHAR(250),
     LegalAdvisor VARCHAR(250),
     CEO VARCHAR(250),
@@ -101,6 +103,29 @@ CREATE TABLE IF NOT EXISTS CompanyDirectors (
     INDEX IDX_Director_Company (CompanyID)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS CompanyShareholders (
+    ShareholderID INT AUTO_INCREMENT PRIMARY KEY,
+    CompanyID INT NOT NULL,
+    ShareholderName VARCHAR(250) NOT NULL,
+    FatherOrHusbandName VARCHAR(250) NULL,
+    Address VARCHAR(500) NULL,
+    Nationality VARCHAR(100) NULL,
+    CNICNumber VARCHAR(15) NULL,
+    FolioNo VARCHAR(50) NULL,
+    NoOfShares BIGINT DEFAULT 0,
+    DateOfJoining DATE NULL,
+    DateOfCeasing DATE NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT FK_CompanyShareholders_Companies
+        FOREIGN KEY (CompanyID)
+        REFERENCES Companies(CompanyID)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    INDEX IDX_Shareholder_Company (CompanyID)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS CompanyBanks (
     CompanyBankID INT AUTO_INCREMENT PRIMARY KEY,
     CompanyID INT NOT NULL,
@@ -154,4 +179,36 @@ CREATE TABLE IF NOT EXISTS CompanyAuditors (
         FOREIGN KEY (AuditorID)
         REFERENCES Auditors(AuditorID)
         ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Configurations (
+    ConfigID INT AUTO_INCREMENT PRIMARY KEY,
+    ConfigKey VARCHAR(100) NOT NULL,
+    ConfigValue VARCHAR(250) NOT NULL,
+    SortOrder INT NOT NULL DEFAULT 0,
+    IsActive TINYINT(1) NOT NULL DEFAULT 1,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY UQ_Config_Key_Value (ConfigKey, ConfigValue),
+    INDEX IDX_Config_Key (ConfigKey)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS CompanyReportContents (
+    CompanyReportContentID INT AUTO_INCREMENT PRIMARY KEY,
+    CompanyID INT NOT NULL,
+    ConfigID INT NOT NULL,
+    CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT FK_CompanyReportContents_Companies
+        FOREIGN KEY (CompanyID)
+        REFERENCES Companies(CompanyID)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    CONSTRAINT FK_CompanyReportContents_Configurations
+        FOREIGN KEY (ConfigID)
+        REFERENCES Configurations(ConfigID)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    UNIQUE KEY UQ_Company_Content (CompanyID, ConfigID)
 ) ENGINE=InnoDB;

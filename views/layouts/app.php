@@ -20,6 +20,7 @@ $active = match (true) {
     $isSetup => 'setup',
     str_starts_with($current, '/excel') => 'excel',
     str_starts_with($current, '/directors') => 'directors',
+    str_starts_with($current, '/shareholders') => 'shareholders',
     str_starts_with($current, '/charges') => 'charges',
     str_starts_with($current, '/reports') => 'reports',
     str_starts_with($current, '/companies') => 'companies',
@@ -57,6 +58,7 @@ $active = match (true) {
                 <a href="/dashboard" class="<?= $active === 'dashboard' ? 'active' : '' ?>">Dashboard</a>
                 <a href="/companies" class="<?= $active === 'companies' ? 'active' : '' ?>">Companies</a>
                 <a href="/directors" class="<?= $active === 'directors' ? 'active' : '' ?>">Directors</a>
+                <a href="/shareholders" class="<?= $active === 'shareholders' ? 'active' : '' ?>">Other ShareHolders</a>
                 <a href="/charges" class="<?= $active === 'charges' ? 'active' : '' ?>">Charges</a>
                 <a href="/reports" class="<?= $active === 'reports' ? 'active' : '' ?>">Reports</a>
                 <a href="/excel" class="<?= $active === 'excel' ? 'active' : '' ?>">Excel</a>

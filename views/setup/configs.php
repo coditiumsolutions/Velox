@@ -1,8 +1,10 @@
 <?php
 use Velox\View;
 /** @var array{app_name:string,support_email:string,timezone:string} $settings */
+/** @var list<array{ConfigID:int|string,ConfigKey:string,ConfigValue:string,SortOrder:int|string}> $contents */
 /** @var array<string,string> $errors */
 /** @var array{type:string,message:string}|null $flash */
+$contents = $contents ?? [];
 ?>
 <?php if (!empty($flash)): ?>
     <div class="flash flash-<?= View::e($flash['type']) ?>"><?= View::e($flash['message']) ?></div>
@@ -44,4 +46,53 @@ use Velox\View;
             <button class="btn btn-accent" type="submit">Save configs</button>
         </div>
     </form>
+</section>
+
+<section class="panel" style="margin-top:1rem">
+    <div class="panel-head">
+        <div>
+            <h2>Contents</h2>
+            <div class="muted">Key: contents. These values appear as checkboxes on ContextReport.</div>
+        </div>
+    </div>
+    <form method="post" action="/setup/configs/contents" class="setup-form">
+        <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
+        <div class="form-grid">
+            <div class="form-group form-span-2">
+                <label for="config_value">Config value</label>
+                <input id="config_value" type="text" name="config_value" maxlength="250" required placeholder="Summary of Charges Bank Wise">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-accent" type="submit">Add content</button>
+        </div>
+    </form>
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th>Config key</th>
+                <th>Config value</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php if (!$contents): ?>
+                <tr><td colspan="3" class="muted">No contents configured.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($contents as $row): ?>
+                <tr>
+                    <td><?= View::e((string) $row['ConfigKey']) ?></td>
+                    <td><?= View::e((string) $row['ConfigValue']) ?></td>
+                    <td class="actions-cell">
+                        <form method="post" action="/setup/configs/contents/<?= (int) $row['ConfigID'] ?>/delete" class="inline-form" onsubmit="return confirm('Delete this content?');">
+                            <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
+                            <button type="submit" class="btn-link btn-link-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </section>

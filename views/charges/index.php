@@ -5,6 +5,7 @@ use Velox\View;
 /** @var int $page */
 /** @var int $pages */
 /** @var int $total */
+/** @var array{type:string,message:string}|null $flash */
 
 $money = static function ($value): string {
     if ($value === null || $value === '') {
@@ -13,16 +14,23 @@ $money = static function ($value): string {
     return number_format((float) $value, 2);
 };
 ?>
+<?php if (!empty($flash)): ?>
+    <div class="flash flash-<?= View::e($flash['type']) ?>"><?= View::e($flash['message']) ?></div>
+<?php endif; ?>
+
 <section class="panel">
     <div class="panel-head">
         <div>
             <h2>All charges</h2>
             <div class="muted"><?= number_format($total) ?> records</div>
         </div>
-        <form class="search-form" method="get" action="/charges">
-            <input type="search" name="q" value="<?= View::e($q) ?>" placeholder="Search charge, company, property">
-            <button class="btn btn-primary" type="submit">Search</button>
-        </form>
+        <div class="panel-head-actions">
+            <a class="btn btn-accent" href="/charges/create">Add charge</a>
+            <form class="search-form" method="get" action="/charges">
+                <input type="search" name="q" value="<?= View::e($q) ?>" placeholder="Search charge, company, property">
+                <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+        </div>
     </div>
     <div class="table-wrap">
         <table class="data">
@@ -34,11 +42,12 @@ $money = static function ($value): string {
                 <th>Description</th>
                 <th>Amount</th>
                 <th>Bank type</th>
+                <th>Actions</th>
             </tr>
             </thead>
             <tbody>
             <?php if (!$charges): ?>
-                <tr><td colspan="6" class="muted">No charges match your search.</td></tr>
+                <tr><td colspan="7" class="muted">No charges match your search.</td></tr>
             <?php endif; ?>
             <?php foreach ($charges as $row): ?>
                 <tr>
@@ -50,9 +59,17 @@ $money = static function ($value): string {
                         <div class="muted"><?= View::e((string) $row['RegistrationNo']) ?></div>
                     </td>
                     <td><?= View::e((string) ($row['DateOfInstrument'] ?? '—')) ?></td>
-                    <td><?= View::e(mb_strimwidth((string) ($row['DescriptionOfInstrument'] ?? '—'), 0, 80, '…')) ?></td>
+                    <td>
+                        <a class="link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">
+                            <?= View::e(mb_strimwidth((string) ($row['DescriptionOfInstrument'] ?? '—'), 0, 80, '…')) ?>
+                        </a>
+                    </td>
                     <td><?= View::e($money($row['Amount'] ?? null)) ?></td>
                     <td><?= View::e((string) ($row['BankType'] ?? '—')) ?></td>
+                    <td class="actions-cell">
+                        <a class="btn-link btn-link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">Open</a>
+                        <a class="btn-link" href="/charges/<?= (int) $row['ChargeID'] ?>/edit">Edit</a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

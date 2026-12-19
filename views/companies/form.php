@@ -5,8 +5,45 @@ use Velox\View;
 /** @var array<string, string> $errors */
 $isEdit = $mode === 'edit';
 $action = $isEdit ? '/companies/' . (int) ($company['CompanyID'] ?? 0) : '/companies';
+$provinces = [
+    'Islamabad Capital Territory',
+    'Punjab',
+    'Sindh',
+    'Khyber Pakhtunkhwa',
+    'Balochistan',
+    'Gilgit-Baltistan',
+    'Azad Jammu and Kashmir',
+];
+$currentProvince = trim((string) ($company['Province'] ?? ''));
+if ($currentProvince !== '' && !in_array($currentProvince, $provinces, true)) {
+    $provinces[] = $currentProvince;
+}
+
+$field = static function (
+    string $name,
+    string $label,
+    array $company,
+    array $errors,
+    array $options = []
+): void {
+    $type = $options['type'] ?? 'text';
+    $required = !empty($options['required']);
+    $maxlength = $options['maxlength'] ?? null;
+    $span = !empty($options['span']);
+    $value = (string) ($company[$name] ?? '');
+    ?>
+    <div class="form-group<?= $span ? ' form-span-2' : '' ?>">
+        <label for="<?= View::e($name) ?>"><?= View::e($label) ?><?= $required ? ' *' : '' ?></label>
+        <input id="<?= View::e($name) ?>" name="<?= View::e($name) ?>" type="<?= View::e($type) ?>"
+               <?= $required ? 'required' : '' ?>
+               <?= $maxlength !== null ? 'maxlength="' . (int) $maxlength . '"' : '' ?>
+               value="<?= View::e($value) ?>">
+        <?php if (!empty($errors[$name])): ?><div class="field-error"><?= View::e($errors[$name]) ?></div><?php endif; ?>
+    </div>
+    <?php
+};
 ?>
-<p style="margin:0 0 1rem"><a href="/companies">← Back to companies</a></p>
+<p class="company-form-back"><a href="/companies">← Back to companies</a></p>
 
 <section class="panel">
     <div class="panel-head">
@@ -21,78 +58,36 @@ $action = $isEdit ? '/companies/' . (int) ($company['CompanyID'] ?? 0) : '/compa
         <?php endif; ?>
 
         <div class="form-grid">
+            <?php $field('CompanyName', 'Name of Company', $company, $errors, ['required' => true, 'maxlength' => 250, 'span' => true]); ?>
+            <?php $field('RegisteredAddress', 'Registered Office', $company, $errors, ['required' => true, 'maxlength' => 500, 'span' => true]); ?>
+
             <div class="form-group">
-                <label for="RegistrationNo">Registration No *</label>
-                <input id="RegistrationNo" name="RegistrationNo" required maxlength="30"
-                       value="<?= View::e((string) ($company['RegistrationNo'] ?? '')) ?>">
-                <?php if (!empty($errors['RegistrationNo'])): ?><div class="field-error"><?= View::e($errors['RegistrationNo']) ?></div><?php endif; ?>
+                <label for="Province">Province</label>
+                <select id="Province" name="Province">
+                    <option value="">Select province</option>
+                    <?php foreach ($provinces as $province): ?>
+                        <option value="<?= View::e($province) ?>" <?= $currentProvince === $province ? 'selected' : '' ?>>
+                            <?= View::e($province) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (!empty($errors['Province'])): ?><div class="field-error"><?= View::e($errors['Province']) ?></div><?php endif; ?>
             </div>
-            <div class="form-group">
-                <label for="CompanyName">Company Name *</label>
-                <input id="CompanyName" name="CompanyName" required maxlength="250"
-                       value="<?= View::e((string) ($company['CompanyName'] ?? '')) ?>">
-                <?php if (!empty($errors['CompanyName'])): ?><div class="field-error"><?= View::e($errors['CompanyName']) ?></div><?php endif; ?>
-            </div>
-            <div class="form-group form-span-2">
-                <label for="RegisteredAddress">Registered Address *</label>
-                <input id="RegisteredAddress" name="RegisteredAddress" required maxlength="500"
-                       value="<?= View::e((string) ($company['RegisteredAddress'] ?? '')) ?>">
-                <?php if (!empty($errors['RegisteredAddress'])): ?><div class="field-error"><?= View::e($errors['RegisteredAddress']) ?></div><?php endif; ?>
-            </div>
-            <div class="form-group">
-                <label for="DateOfIncorporation">Date of Incorporation</label>
-                <input id="DateOfIncorporation" type="date" name="DateOfIncorporation"
-                       value="<?= View::e((string) ($company['DateOfIncorporation'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="NatureOfBusiness">Nature of Business</label>
-                <input id="NatureOfBusiness" name="NatureOfBusiness" maxlength="250"
-                       value="<?= View::e((string) ($company['NatureOfBusiness'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="TotalShares">Total Shares</label>
-                <input id="TotalShares" name="TotalShares" value="<?= View::e((string) ($company['TotalShares'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="SharesIssued">Shares Issued</label>
-                <input id="SharesIssued" name="SharesIssued" value="<?= View::e((string) ($company['SharesIssued'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="ParValue">Par Value</label>
-                <input id="ParValue" name="ParValue" value="<?= View::e((string) ($company['ParValue'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="AuthorizedCapital">Authorized Capital</label>
-                <input id="AuthorizedCapital" name="AuthorizedCapital" value="<?= View::e((string) ($company['AuthorizedCapital'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="PaidUpCapital">Paid-up Capital</label>
-                <input id="PaidUpCapital" name="PaidUpCapital" value="<?= View::e((string) ($company['PaidUpCapital'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="CEO">CEO</label>
-                <input id="CEO" name="CEO" maxlength="250" value="<?= View::e((string) ($company['CEO'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="CompanySecretary">Company Secretary</label>
-                <input id="CompanySecretary" name="CompanySecretary" maxlength="250" value="<?= View::e((string) ($company['CompanySecretary'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="AuditorName">Auditor Name</label>
-                <input id="AuditorName" name="AuditorName" maxlength="250" value="<?= View::e((string) ($company['AuditorName'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="LegalAdvisor">Legal Advisor</label>
-                <input id="LegalAdvisor" name="LegalAdvisor" maxlength="250" value="<?= View::e((string) ($company['LegalAdvisor'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="LatestFormADate">Latest Form A Date</label>
-                <input id="LatestFormADate" type="date" name="LatestFormADate" value="<?= View::e((string) ($company['LatestFormADate'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="LatestForm29Date">Latest Form 29 Date</label>
-                <input id="LatestForm29Date" type="date" name="LatestForm29Date" value="<?= View::e((string) ($company['LatestForm29Date'] ?? '')) ?>">
-            </div>
+            <?php $field('DateOfIncorporation', 'Date of Incorporation', $company, $errors, ['type' => 'date']); ?>
+            <?php $field('RegistrationNo', 'Registration No', $company, $errors, ['required' => true, 'maxlength' => 30]); ?>
+            <?php $field('NatureOfBusiness', 'Line of Business', $company, $errors, ['maxlength' => 250]); ?>
+            <?php $field('LatestFormADate', 'Date of Last Form A', $company, $errors, ['type' => 'date']); ?>
+            <?php $field('LatestForm29Date', 'Date of Last Form 29/9', $company, $errors, ['type' => 'date']); ?>
+            <?php $field('AuthorizedCapital', 'Authorized Capital', $company, $errors); ?>
+            <?php $field('TotalShares', 'Divided Into', $company, $errors); ?>
+            <?php $field('ParValue', 'Share', $company, $errors); ?>
+            <?php $field('PaidUpCapital', 'Paid-up Capital', $company, $errors); ?>
+            <?php $field('SharesIssued', 'Divided Into Paid-up', $company, $errors); ?>
+            <?php $field('SharePaidUp', 'Share Paid-up', $company, $errors); ?>
+            <?php $field('CEO', 'Chief Executive', $company, $errors, ['maxlength' => 250]); ?>
+            <?php $field('CompanySecretary', 'Company Secretary', $company, $errors, ['maxlength' => 250]); ?>
+            <?php $field('AuditorName', 'Auditor Name', $company, $errors, ['maxlength' => 250]); ?>
+            <?php $field('LegalAdvisor', 'Legal Advisor', $company, $errors, ['maxlength' => 250]); ?>
         </div>
 
         <div class="form-actions">

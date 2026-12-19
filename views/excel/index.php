@@ -21,8 +21,8 @@ use Velox\View;
     <div class="excel-help">
         <p class="muted">
             Required columns: <strong>Registration No</strong>, <strong>Company</strong>.
-            Optional: Registered Office, Date Incorporated, Paid Up Shares, Authorized Capital,
-            Number of Shares, Paid Up Capital, Nature of Business, CEO, Company Secretary, Auditor, Legal Advisor.
+            Optional: Registered Office, Province, Date Incorporated, Paid Up Shares, Authorized Capital,
+            Number of Shares, Share, Paid Up Capital, Share Paid-up, Line of Business, Chief Executive, Company Secretary, Auditor, Legal Advisor.
             Existing registration numbers are updated; new ones are inserted.
         </p>
     </div>
