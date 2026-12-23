@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Velox\Controllers;
 
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use PDO;
+use Throwable;
 use Velox\Auth;
 use Velox\Database;
 use Velox\View;
@@ -68,15 +71,105 @@ final class ReportController
     {
         Auth::requireLogin();
 
-        $companyId = (int) $id;
+        $data = $this->reportData((int) $id);
+        if ($data === null) {
+            $this->notFound();
+            return;
+        }
+
+        View::render('reports/show', $data, 'layouts/print');
+    }
+
+    public function pdfPreview(string $id): void
+    {
+        Auth::requireLogin();
+
+        $company = $this->findCompany((int) $id);
+        if (!$company) {
+            $this->notFound();
+            return;
+        }
+
+        View::render('reports/pdf_preview', [
+            'title' => 'Search Report PDF — ' . $company['CompanyName'],
+            'company' => $company,
+        ], 'layouts/print');
+    }
+
+    public function pdf(string $id): void
+    {
+        Auth::requireLogin();
+
+        $data = $this->reportData((int) $id);
+        if ($data === null) {
+            $this->notFound();
+            return;
+        }
+
+        try {
+            ob_start();
+            View::render('reports/pdf', $data, null);
+            $html = (string) ob_get_clean();
+
+            $options = new Options();
+            $options->set('defaultFont', 'Times');
+            $options->set('isRemoteEnabled', false);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->setChroot(dirname(__DIR__, 2));
+
+            $dompdf = new Dompdf($options);
+            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->loadHtml($html, 'UTF-8');
+            $dompdf->render();
+
+            $canvas = $dompdf->getCanvas();
+            $canvas->page_text(
+                $canvas->get_width() - 90,
+                $canvas->get_height() - 24,
+                'Page {PAGE_NUM} of {PAGE_COUNT}',
+                $dompdf->getFontMetrics()->getFont('Times'),
+                8,
+                [0, 0, 0]
+            );
+
+            $pdf = (string) $dompdf->output();
+        } catch (Throwable $e) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            error_log('Report PDF failed for company ' . $id . ': ' . $e->getMessage());
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+            echo 'Could not generate the PDF report. ' . $e->getMessage();
+            return;
+        }
+
+        $slug = trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) $data['company']['CompanyName']), '-');
+        $filename = 'Search-Report-' . ($slug !== '' ? $slug : $id) . '.pdf';
+        $disposition = isset($_GET['download']) ? 'attachment' : 'inline';
+
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: ' . $disposition . '; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdf));
+        header('Cache-Control: private, no-store');
+        echo $pdf;
+    }
+
+    private function notFound(): void
+    {
+        http_response_code(404);
+        View::render('errors/404', [
+            'title' => 'Company not found',
+            'user' => Auth::user(),
+        ], 'layouts/app');
+    }
+
+    /** @return array<string, mixed>|null */
+    private function reportData(int $companyId): ?array
+    {
         $company = $this->findCompany($companyId);
         if (!$company) {
-            http_response_code(404);
-            View::render('errors/404', [
-                'title' => 'Company not found',
-                'user' => Auth::user(),
-            ], 'layouts/app');
-            return;
+            return null;
         }
 
         $pdo = Database::connection();
@@ -126,7 +219,7 @@ final class ReportController
             $contents->fetchAll()
         );
 
-        View::render('reports/show', [
+        return [
             'title' => 'Search Report — ' . $company['CompanyName'],
             'company' => $company,
             'directors' => $directors->fetchAll(),
@@ -135,7 +228,7 @@ final class ReportController
             'contents' => $contentValues,
             'chargeSections' => $this->chargeSections($chargeRows, $contentValues),
             'printedOn' => date('d-m-Y'),
-        ], 'layouts/print');
+        ];
     }
 
     /** @return array<string, mixed>|null */

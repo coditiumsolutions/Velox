@@ -898,6 +898,36 @@ table.data a { color: var(--accent-deep); font-weight: 600; }
   min-height: 100%;
 }
 
+.company-record-panel .panel-head {
+  padding: 0.45rem 1rem;
+  flex-wrap: wrap;
+}
+
+.company-record-panel .panel-head .muted {
+  font-size: 0.82rem;
+}
+
+.company-record-panel .panel-head .record-actions {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+  gap: 0.4rem;
+}
+
+.company-record-panel .tabs {
+  padding: 0.15rem 1rem 0;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.company-record-panel .tabs a {
+  padding: 0.45rem 0.7rem;
+}
+
+.company-record-panel .directors-toolbar {
+  padding: 0.5rem 1rem 0.25rem;
+}
+
 .flash {
   margin-bottom: 1rem;
   padding: 0.85rem 1rem;
@@ -1430,17 +1460,18 @@ table.data a { color: var(--accent-deep); font-weight: 600; }
   gap: 0.5rem;
   padding: 0.85rem 1.1rem 0;
   border-bottom: 1px solid var(--line);
+  background: #87cefa;
 }
 
 .tabs a {
   padding: 0.65rem 0.9rem;
   border-bottom: 2px solid transparent;
-  color: var(--muted);
+  color: #000000;
   font-weight: 600;
 }
 .tabs a.active {
-  color: var(--accent-deep);
-  border-color: var(--accent);
+  color: #000000;
+  border-color: #9400d3;
 }
 
 @media (max-width: 960px) {

@@ -31,6 +31,9 @@ Desktop.ini
 !/storage/cache/.gitkeep
 /storage/settings.json
 
+# Generated PDFs
+/test-bill.pdf
+
 # Composer
 composer.phar
 composer.lock

@@ -63,6 +63,8 @@ $router->post('/shareholders/{id}/delete', [$shareholder, 'destroy']);
 $router->get('/shareholders/{id}', [$shareholder, 'show']);
 $report = new ReportController();
 $router->get('/reports', [$report, 'index']);
+$router->get('/reports/{id}/pdf/file', [$report, 'pdf']);
+$router->get('/reports/{id}/pdf', [$report, 'pdfPreview']);
 $router->get('/reports/{id}', [$report, 'show']);
 
 $excel = new ExcelController();

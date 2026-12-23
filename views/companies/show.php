@@ -33,7 +33,14 @@ $shareholders = $shareholders ?? [];
             <h2><?= View::e((string) $company['CompanyName']) ?></h2>
             <div class="muted">Reg. No <?= View::e((string) $company['RegistrationNo']) ?></div>
         </div>
-        <a class="btn btn-ghost" href="/companies">← Back</a>
+        <div class="record-actions">
+            <a class="btn btn-accent" href="/companies/<?= (int) $company['CompanyID'] ?>/edit">Edit</a>
+            <form method="post" action="/companies/<?= (int) $company['CompanyID'] ?>/delete" class="inline-form" onsubmit="return confirm('Delete this company and related records?');">
+                <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
+                <button type="submit" class="btn btn-ghost btn-danger-outline">Delete</button>
+            </form>
+            <a class="btn btn-ghost" href="/companies">← Back</a>
+        </div>
     </div>
     <nav class="tabs">
         <a class="<?= $tab === 'overview' ? 'active' : '' ?>" href="?tab=overview">Overview</a>
@@ -43,14 +50,6 @@ $shareholders = $shareholders ?? [];
         <a class="<?= $tab === 'reports' ? 'active' : '' ?>" href="?tab=reports">Reports</a>
         <a class="<?= $tab === 'contextreport' ? 'active' : '' ?>" href="?tab=contextreport">ContextReport</a>
     </nav>
-
-    <div class="record-actions">
-        <a class="btn btn-accent" href="/companies/<?= (int) $company['CompanyID'] ?>/edit">Edit</a>
-        <form method="post" action="/companies/<?= (int) $company['CompanyID'] ?>/delete" class="inline-form" onsubmit="return confirm('Delete this company and related records?');">
-            <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
-            <button type="submit" class="btn btn-ghost btn-danger-outline">Delete</button>
-        </form>
-    </div>
 
     <?php if ($tab === 'overview'): ?>
         <div class="detail-grid company-overview-grid">
@@ -239,6 +238,11 @@ $shareholders = $shareholders ?? [];
             </div>
         </form>
     <?php else: ?>
+        <div class="directors-toolbar" style="gap:0.6rem;flex-wrap:wrap">
+            <a class="btn btn-accent" href="/reports/<?= (int) $company['CompanyID'] ?>/pdf/file" target="_blank" rel="noopener">Open PDF</a>
+            <a class="btn btn-ghost" href="/reports/<?= (int) $company['CompanyID'] ?>/pdf/file?download=1">Download</a>
+            <a class="btn btn-ghost" href="/reports/<?= (int) $company['CompanyID'] ?>" target="_blank" rel="noopener">HTML report</a>
+        </div>
         <div class="detail-grid company-reports-grid">
             <dl class="kv">
                 <dt>Directors on record</dt>

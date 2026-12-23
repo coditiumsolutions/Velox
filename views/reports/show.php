@@ -55,7 +55,10 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
 ?>
 <div class="report-toolbar no-print">
     <a class="btn btn-ghost" href="/reports">← Back to reports</a>
-    <button class="btn btn-accent" type="button" onclick="window.print()">Print report</button>
+    <span>
+        <a class="btn btn-ghost" href="/reports/<?= (int) $company['CompanyID'] ?>/pdf" target="_blank" rel="noopener">PDF</a>
+        <button class="btn btn-accent" type="button" onclick="window.print()">Print report</button>
+    </span>
 </div>
 
 <article class="secp-report">
