@@ -24,7 +24,7 @@ $fileUrl = '/reports/' . $companyId . '/pdf/file';
             <a class="btn btn-accent" href="<?= $fileUrl ?>" target="_blank" rel="noopener">Open PDF</a>
             <a class="btn btn-ghost" href="<?= $fileUrl ?>?download=1">Download</a>
             <a class="btn btn-ghost" href="/reports/<?= $companyId ?>" target="_blank" rel="noopener">HTML report</a>
-            <a class="btn btn-ghost" href="/companies/<?= $companyId ?>?tab=reports">← Back to company</a>
+            <a class="btn btn-ghost" href="/companies/<?= $companyId ?>?tab=reportpage">← Back to company</a>
         </div>
     </section>
 </div>

@@ -28,14 +28,18 @@ final class ChargeController
         if ($q !== '') {
             $where = 'WHERE ch.DescriptionOfInstrument LIKE :q1
                 OR ch.ParticularsOfProperty LIKE :q2
-                OR c.CompanyName LIKE :q3
-                OR c.RegistrationNo LIKE :q4';
+                OR ch.PropertyCharges LIKE :q3
+                OR ch.BankName LIKE :q4
+                OR c.CompanyName LIKE :q5
+                OR c.RegistrationNo LIKE :q6';
             $like = '%' . $q . '%';
             $params = [
                 ':q1' => $like,
                 ':q2' => $like,
                 ':q3' => $like,
                 ':q4' => $like,
+                ':q5' => $like,
+                ':q6' => $like,
             ];
         }
 
@@ -51,8 +55,8 @@ final class ChargeController
 
         $stmt = $pdo->prepare(
             "SELECT ch.ChargeID, ch.SrNo, ch.DateOfInstrument, ch.DescriptionOfInstrument,
-                    ch.DateOfCertificate, ch.Amount, ch.BankType, ch.ParticularsOfProperty,
-                    c.CompanyID, c.CompanyName, c.RegistrationNo
+                    ch.DateOfCertificate, ch.Amount, ch.BankName, ch.BankType, ch.ParticularsOfProperty,
+                    ch.PropertyCharges, c.CompanyID, c.CompanyName, c.RegistrationNo
              FROM CompanyCharges ch
              INNER JOIN Companies c ON c.CompanyID = ch.CompanyID
              {$where}
@@ -95,9 +99,9 @@ final class ChargeController
             'user' => Auth::user(),
             'mode' => 'create',
             'charge' => $charge,
-            'companies' => $this->companyOptions(),
+            'companies' => [],
             'returnCompanyId' => $companyId,
-            'errors' => [],
+            'errors' => $companyId > 0 ? [] : ['CompanyID' => 'Add a charge from a company Charges tab.'],
         ], 'layouts/app');
     }
 
@@ -106,15 +110,15 @@ final class ChargeController
         Auth::requireLogin();
         $this->assertCsrf();
 
-        $returnCompanyId = (int) ($_POST['return_company_id'] ?? 0);
-        $data = $this->validatedInput();
+        $returnCompanyId = (int) ($_POST['return_company_id'] ?? $_POST['CompanyID'] ?? 0);
+        $data = $this->validatedInput(null, $returnCompanyId > 0 ? $returnCompanyId : null);
         if ($data['errors']) {
             View::render('charges/form', [
                 'title' => 'Add Charge — Velox',
                 'user' => Auth::user(),
                 'mode' => 'create',
                 'charge' => $data['values'],
-                'companies' => $this->companyOptions(),
+                'companies' => [],
                 'returnCompanyId' => $returnCompanyId,
                 'errors' => $data['errors'],
             ], 'layouts/app');
@@ -125,13 +129,13 @@ final class ChargeController
             $pdo = Database::connection();
             $stmt = $pdo->prepare(
                 'INSERT INTO CompanyCharges (
-                    CompanyID, SrNo, RankingOfCharge, DescriptionOfInstrument, PropertyLocation,
-                    DateOfInstrument, DateOfCertificate, DescriptionOfSecurities, BankType, Amount,
-                    DateSatisfied, Form, Remarks, RemarksForm17, ParticularsOfProperty
+                    CompanyID, SrNo,
+                    DateOfInstrument, DateOfCertificate, BankName, Amount,
+                    DateSatisfied, Remarks, PropertyCharges
                  ) VALUES (
-                    :CompanyID, :SrNo, :RankingOfCharge, :DescriptionOfInstrument, :PropertyLocation,
-                    :DateOfInstrument, :DateOfCertificate, :DescriptionOfSecurities, :BankType, :Amount,
-                    :DateSatisfied, :Form, :Remarks, :RemarksForm17, :ParticularsOfProperty
+                    :CompanyID, :SrNo,
+                    :DateOfInstrument, :DateOfCertificate, :BankName, :Amount,
+                    :DateSatisfied, :Remarks, :PropertyCharges
                  )'
             );
             $stmt->execute($data['bind']);
@@ -146,7 +150,7 @@ final class ChargeController
                 'user' => Auth::user(),
                 'mode' => 'create',
                 'charge' => $data['values'],
-                'companies' => $this->companyOptions(),
+                'companies' => [],
                 'returnCompanyId' => $returnCompanyId,
                 'errors' => ['form' => 'Could not add charge.'],
             ], 'layouts/app');
@@ -227,19 +231,13 @@ final class ChargeController
                 'UPDATE CompanyCharges SET
                     CompanyID = :CompanyID,
                     SrNo = :SrNo,
-                    RankingOfCharge = :RankingOfCharge,
-                    DescriptionOfInstrument = :DescriptionOfInstrument,
-                    PropertyLocation = :PropertyLocation,
                     DateOfInstrument = :DateOfInstrument,
                     DateOfCertificate = :DateOfCertificate,
-                    DescriptionOfSecurities = :DescriptionOfSecurities,
-                    BankType = :BankType,
+                    BankName = :BankName,
                     Amount = :Amount,
                     DateSatisfied = :DateSatisfied,
-                    Form = :Form,
                     Remarks = :Remarks,
-                    RemarksForm17 = :RemarksForm17,
-                    ParticularsOfProperty = :ParticularsOfProperty
+                    PropertyCharges = :PropertyCharges
                  WHERE ChargeID = :ChargeID'
             );
             $bind = $data['bind'];
@@ -290,19 +288,13 @@ final class ChargeController
             'ChargeID' => 0,
             'CompanyID' => $companyId > 0 ? $companyId : '',
             'SrNo' => '',
-            'RankingOfCharge' => '',
-            'DescriptionOfInstrument' => '',
-            'PropertyLocation' => '',
             'DateOfInstrument' => '',
             'DateOfCertificate' => '',
-            'DescriptionOfSecurities' => '',
-            'BankType' => '',
+            'BankName' => '',
             'Amount' => '',
             'DateSatisfied' => '',
-            'Form' => '',
             'Remarks' => '',
-            'RemarksForm17' => '',
-            'ParticularsOfProperty' => '',
+            'PropertyCharges' => '',
         ];
     }
 
@@ -335,30 +327,28 @@ final class ChargeController
     }
 
     /** @return array{values: array<string, mixed>, bind: array<string, mixed>, errors: array<string, string>} */
-    private function validatedInput(?int $chargeId = null): array
+    private function validatedInput(?int $chargeId = null, ?int $forcedCompanyId = null): array
     {
         $values = [
-            'CompanyID' => trim((string) ($_POST['CompanyID'] ?? '')),
+            'CompanyID' => $forcedCompanyId !== null
+                ? (string) $forcedCompanyId
+                : trim((string) ($_POST['CompanyID'] ?? '')),
             'SrNo' => trim((string) ($_POST['SrNo'] ?? '')),
-            'RankingOfCharge' => trim((string) ($_POST['RankingOfCharge'] ?? '')),
-            'DescriptionOfInstrument' => trim((string) ($_POST['DescriptionOfInstrument'] ?? '')),
-            'PropertyLocation' => trim((string) ($_POST['PropertyLocation'] ?? '')),
             'DateOfInstrument' => trim((string) ($_POST['DateOfInstrument'] ?? '')),
             'DateOfCertificate' => trim((string) ($_POST['DateOfCertificate'] ?? '')),
-            'DescriptionOfSecurities' => trim((string) ($_POST['DescriptionOfSecurities'] ?? '')),
-            'BankType' => trim((string) ($_POST['BankType'] ?? '')),
+            'BankName' => trim((string) ($_POST['BankName'] ?? '')),
             'Amount' => trim((string) ($_POST['Amount'] ?? '')),
             'DateSatisfied' => trim((string) ($_POST['DateSatisfied'] ?? '')),
-            'Form' => trim((string) ($_POST['Form'] ?? '')),
             'Remarks' => trim((string) ($_POST['Remarks'] ?? '')),
-            'RemarksForm17' => trim((string) ($_POST['RemarksForm17'] ?? '')),
-            'ParticularsOfProperty' => trim((string) ($_POST['ParticularsOfProperty'] ?? '')),
+            'PropertyCharges' => trim((string) ($_POST['PropertyCharges'] ?? '')),
         ];
 
         $errors = [];
         $companyId = (int) $values['CompanyID'];
         if ($companyId <= 0 || !$this->companyExists($companyId)) {
-            $errors['CompanyID'] = 'Select a valid company.';
+            $errors['CompanyID'] = $forcedCompanyId !== null
+                ? 'Add a charge from a company Charges tab.'
+                : 'Select a valid company.';
         }
 
         $srNo = $this->nullableInt($values['SrNo']);
@@ -376,10 +366,6 @@ final class ChargeController
             $errors['Amount'] = 'Amount must be a number.';
         }
 
-        if ($values['BankType'] !== '' && !in_array($values['BankType'], ['Single', 'Multiple'], true)) {
-            $errors['BankType'] = 'Select Single or Multiple.';
-        }
-
         foreach (['DateOfInstrument', 'DateOfCertificate', 'DateSatisfied'] as $dateField) {
             if ($values[$dateField] !== '' && $this->nullableDate($values[$dateField]) === null) {
                 $errors[$dateField] = 'Enter a valid date.';
@@ -389,19 +375,13 @@ final class ChargeController
         $bind = [
             ':CompanyID' => $companyId,
             ':SrNo' => $srNo ?? 0,
-            ':RankingOfCharge' => $this->nullableString($values['RankingOfCharge'], 100),
-            ':DescriptionOfInstrument' => $this->nullableString($values['DescriptionOfInstrument'], 500),
-            ':PropertyLocation' => $this->nullableString($values['PropertyLocation'], 500),
             ':DateOfInstrument' => $this->nullableDate($values['DateOfInstrument']),
             ':DateOfCertificate' => $this->nullableDate($values['DateOfCertificate']),
-            ':DescriptionOfSecurities' => $this->nullableText($values['DescriptionOfSecurities']),
-            ':BankType' => $values['BankType'] !== '' ? $values['BankType'] : null,
+            ':BankName' => $this->nullableString($values['BankName'], 250),
             ':Amount' => $amount ?? 0,
             ':DateSatisfied' => $this->nullableDate($values['DateSatisfied']),
-            ':Form' => $this->nullableString($values['Form'], 100),
             ':Remarks' => $this->nullableText($values['Remarks']),
-            ':RemarksForm17' => $this->nullableText($values['RemarksForm17']),
-            ':ParticularsOfProperty' => $this->nullableText($values['ParticularsOfProperty']),
+            ':PropertyCharges' => $this->nullableText($values['PropertyCharges']),
         ];
 
         return ['values' => $values, 'bind' => $bind, 'errors' => $errors];

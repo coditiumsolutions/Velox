@@ -7,7 +7,12 @@ use Velox\View;
 /** @var int $returnCompanyId */
 $isCreate = ($mode ?? 'edit') === 'create';
 $chargeId = (int) ($charge['ChargeID'] ?? 0);
+$companyId = (int) ($charge['CompanyID'] ?? 0);
 $returnCompanyId = (int) ($returnCompanyId ?? 0);
+$companies = $companies ?? [];
+if ($isCreate && $returnCompanyId <= 0) {
+    $returnCompanyId = $companyId;
+}
 $backHref = $isCreate && $returnCompanyId > 0
     ? '/companies/' . $returnCompanyId . '?tab=charges'
     : ($isCreate ? '/charges' : '/charges/' . $chargeId);
@@ -23,14 +28,19 @@ $backLabel = $isCreate && $returnCompanyId > 0 ? '← Back to company charges' :
     <form class="company-form charge-form" method="post" action="<?= $isCreate ? '/charges' : '/charges/' . $chargeId ?>">
         <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
         <?php if ($isCreate): ?>
+            <input type="hidden" name="CompanyID" value="<?= $companyId > 0 ? $companyId : '' ?>">
             <input type="hidden" name="return_company_id" value="<?= $returnCompanyId ?>">
         <?php endif; ?>
 
         <?php if (!empty($errors['form'])): ?>
             <div class="alert" style="margin:1rem 1.15rem 0"><?= View::e($errors['form']) ?></div>
         <?php endif; ?>
+        <?php if ($isCreate && !empty($errors['CompanyID'])): ?>
+            <div class="alert" style="margin:1rem 1.15rem 0"><?= View::e($errors['CompanyID']) ?></div>
+        <?php endif; ?>
 
         <div class="form-grid">
+            <?php if (!$isCreate): ?>
             <div class="form-group form-span-2">
                 <label for="CompanyID">Company *</label>
                 <select id="CompanyID" name="CompanyID" required>
@@ -43,6 +53,7 @@ $backLabel = $isCreate && $returnCompanyId > 0 ? '← Back to company charges' :
                 </select>
                 <?php if (!empty($errors['CompanyID'])): ?><div class="field-error"><?= View::e($errors['CompanyID']) ?></div><?php endif; ?>
             </div>
+            <?php endif; ?>
 
             <div class="form-group">
                 <label for="SrNo">Sr No</label>
@@ -50,21 +61,8 @@ $backLabel = $isCreate && $returnCompanyId > 0 ? '← Back to company charges' :
                 <?php if (!empty($errors['SrNo'])): ?><div class="field-error"><?= View::e($errors['SrNo']) ?></div><?php endif; ?>
             </div>
             <div class="form-group">
-                <label for="Form">Form</label>
-                <input id="Form" name="Form" maxlength="100" value="<?= View::e((string) ($charge['Form'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="RankingOfCharge">Ranking of charge</label>
-                <input id="RankingOfCharge" name="RankingOfCharge" maxlength="100" value="<?= View::e((string) ($charge['RankingOfCharge'] ?? '')) ?>">
-            </div>
-            <div class="form-group">
-                <label for="BankType">Bank type</label>
-                <select id="BankType" name="BankType">
-                    <option value="">Select</option>
-                    <option value="Single" <?= (($charge['BankType'] ?? '') === 'Single') ? 'selected' : '' ?>>Single</option>
-                    <option value="Multiple" <?= (($charge['BankType'] ?? '') === 'Multiple') ? 'selected' : '' ?>>Multiple</option>
-                </select>
-                <?php if (!empty($errors['BankType'])): ?><div class="field-error"><?= View::e($errors['BankType']) ?></div><?php endif; ?>
+                <label for="BankName">Name of Bank / Financial Inst</label>
+                <input id="BankName" name="BankName" maxlength="250" value="<?= View::e((string) ($charge['BankName'] ?? '')) ?>">
             </div>
             <div class="form-group">
                 <label for="DateOfInstrument">Date of instrument</label>
@@ -86,29 +84,13 @@ $backLabel = $isCreate && $returnCompanyId > 0 ? '← Back to company charges' :
                 <input id="DateSatisfied" type="date" name="DateSatisfied" value="<?= View::e((string) ($charge['DateSatisfied'] ?? '')) ?>">
                 <?php if (!empty($errors['DateSatisfied'])): ?><div class="field-error"><?= View::e($errors['DateSatisfied']) ?></div><?php endif; ?>
             </div>
-            <div class="form-group form-span-2">
-                <label for="DescriptionOfInstrument">Description of instrument</label>
-                <input id="DescriptionOfInstrument" name="DescriptionOfInstrument" maxlength="500" value="<?= View::e((string) ($charge['DescriptionOfInstrument'] ?? '')) ?>">
-            </div>
-            <div class="form-group form-span-2">
-                <label for="PropertyLocation">Property location</label>
-                <input id="PropertyLocation" name="PropertyLocation" maxlength="500" value="<?= View::e((string) ($charge['PropertyLocation'] ?? '')) ?>">
-            </div>
             <div class="form-group form-span-2 form-group-top">
-                <label for="DescriptionOfSecurities">Description of securities</label>
-                <textarea id="DescriptionOfSecurities" name="DescriptionOfSecurities" rows="3"><?= View::e((string) ($charge['DescriptionOfSecurities'] ?? '')) ?></textarea>
-            </div>
-            <div class="form-group form-span-2 form-group-top">
-                <label for="ParticularsOfProperty">Particulars of property</label>
-                <textarea id="ParticularsOfProperty" name="ParticularsOfProperty" rows="3"><?= View::e((string) ($charge['ParticularsOfProperty'] ?? '')) ?></textarea>
+                <label for="PropertyCharges">Short particulars of property charged, mortgaged etc.</label>
+                <textarea id="PropertyCharges" name="PropertyCharges" rows="3"><?= View::e((string) ($charge['PropertyCharges'] ?? '')) ?></textarea>
             </div>
             <div class="form-group form-span-2 form-group-top">
                 <label for="Remarks">Remarks</label>
                 <textarea id="Remarks" name="Remarks" rows="3"><?= View::e((string) ($charge['Remarks'] ?? '')) ?></textarea>
-            </div>
-            <div class="form-group form-span-2 form-group-top">
-                <label for="RemarksForm17">Remarks Form 17</label>
-                <textarea id="RemarksForm17" name="RemarksForm17" rows="3"><?= View::e((string) ($charge['RemarksForm17'] ?? '')) ?></textarea>
             </div>
         </div>
 

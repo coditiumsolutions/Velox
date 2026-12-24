@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS Companies (
     CompanySecretary VARCHAR(250),
     LatestFormADate DATE,
     LatestForm29Date DATE,
+    ChargeRemarks TEXT NULL,
     CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UpdatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
@@ -45,12 +46,14 @@ CREATE TABLE IF NOT EXISTS CompanyCharges (
     DateOfCertificate DATE,
     DescriptionOfSecurities TEXT,
     BankType ENUM('Single','Multiple'),
+    BankName VARCHAR(250),
     Amount DECIMAL(18,2) NOT NULL,
     DateSatisfied DATE,
     Form VARCHAR(100),
     Remarks TEXT,
     RemarksForm17 TEXT,
     ParticularsOfProperty TEXT,
+    PropertyCharges TEXT,
     CreatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT FK_CompanyCharges_Companies

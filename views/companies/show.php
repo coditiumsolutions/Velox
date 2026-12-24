@@ -15,9 +15,15 @@ $money = static function ($value): string {
 };
 
 /** @var array{type:string,message:string}|null $flash */
-$tab = strtolower((string) ($_GET['tab'] ?? 'overview'));
-if (!in_array($tab, ['overview', 'directors', 'shareholders', 'charges', 'reports', 'contextreport'], true)) {
-    $tab = 'overview';
+$tab = strtolower((string) ($_GET['tab'] ?? 'reportpage'));
+if ($tab === 'contextreport') {
+    $tab = 'contentreport';
+}
+if (in_array($tab, ['overview', 'reports'], true)) {
+    $tab = 'reportpage';
+}
+if (!in_array($tab, ['reportpage', 'directors', 'shareholders', 'charges', 'contentreport'], true)) {
+    $tab = 'reportpage';
 }
 $contentOptions = $contentOptions ?? [];
 $selectedContentIds = $selectedContentIds ?? [];
@@ -28,32 +34,24 @@ $shareholders = $shareholders ?? [];
 <?php endif; ?>
 
 <section class="panel company-record-panel">
-    <div class="panel-head">
-        <div>
-            <h2><?= View::e((string) $company['CompanyName']) ?></h2>
-            <div class="muted">Reg. No <?= View::e((string) $company['RegistrationNo']) ?></div>
-        </div>
-        <div class="record-actions">
-            <a class="btn btn-accent" href="/companies/<?= (int) $company['CompanyID'] ?>/edit">Edit</a>
-            <form method="post" action="/companies/<?= (int) $company['CompanyID'] ?>/delete" class="inline-form" onsubmit="return confirm('Delete this company and related records?');">
-                <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
-                <button type="submit" class="btn btn-ghost btn-danger-outline">Delete</button>
-            </form>
-            <a class="btn btn-ghost" href="/companies">← Back</a>
-        </div>
-    </div>
     <nav class="tabs">
-        <a class="<?= $tab === 'overview' ? 'active' : '' ?>" href="?tab=overview">Overview</a>
+        <a class="<?= $tab === 'reportpage' ? 'active' : '' ?>" href="?tab=reportpage">Report Page</a>
         <a class="<?= $tab === 'directors' ? 'active' : '' ?>" href="?tab=directors">Directors (<?= count($directors) ?>)</a>
         <a class="<?= $tab === 'shareholders' ? 'active' : '' ?>" href="?tab=shareholders">Other ShareHolders (<?= count($shareholders) ?>)</a>
+        <a class="<?= $tab === 'contentreport' ? 'active' : '' ?>" href="?tab=contentreport">Content Report</a>
         <a class="<?= $tab === 'charges' ? 'active' : '' ?>" href="?tab=charges">Charges (<?= count($charges) ?>)</a>
-        <a class="<?= $tab === 'reports' ? 'active' : '' ?>" href="?tab=reports">Reports</a>
-        <a class="<?= $tab === 'contextreport' ? 'active' : '' ?>" href="?tab=contextreport">ContextReport</a>
     </nav>
 
-    <?php if ($tab === 'overview'): ?>
-        <div class="detail-grid company-overview-grid">
+    <?php if ($tab === 'reportpage'): ?>
+        <div class="directors-toolbar">
+            <a class="btn btn-accent" href="/companies/create">New Company</a>
+        </div>
+        <div class="detail-grid company-reports-grid">
             <dl class="kv">
+                <dt>Date of last Form A</dt>
+                <dd><?= View::e((string) ($company['LatestFormADate'] ?? '—')) ?></dd>
+                <dt>Date of last Form 29/9</dt>
+                <dd><?= View::e((string) ($company['LatestForm29Date'] ?? '—')) ?></dd>
                 <dt>Registered office</dt>
                 <dd><?= View::e((string) $company['RegisteredAddress']) ?></dd>
                 <dt>Province</dt>
@@ -68,6 +66,14 @@ $shareholders = $shareholders ?? [];
                 <dd><?= View::e((string) ($company['CompanySecretary'] ?? '—')) ?></dd>
             </dl>
             <dl class="kv">
+                <dt>Legal advisor</dt>
+                <dd><?= View::e((string) ($company['LegalAdvisor'] ?? '—')) ?></dd>
+                <dt>Auditor</dt>
+                <dd><?= View::e((string) ($company['AuditorName'] ?? '—')) ?></dd>
+                <dt>Authorized capital</dt>
+                <dd><?= View::e($money($company['AuthorizedCapital'] ?? null)) ?></dd>
+                <dt>Paid-up capital</dt>
+                <dd><?= View::e($money($company['PaidUpCapital'] ?? null)) ?></dd>
                 <dt>Authorized capital</dt>
                 <dd><?= View::e($money($company['AuthorizedCapital'] ?? null)) ?></dd>
                 <dt>Divided into</dt>
@@ -194,12 +200,21 @@ $shareholders = $shareholders ?? [];
                         <td><?= View::e((string) ($row['DateOfInstrument'] ?? '—')) ?></td>
                         <td>
                             <a class="link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">
-                                <?= View::e((string) ($row['DescriptionOfInstrument'] ?? '—')) ?>
+                                <?php
+                                $chargeLabel = trim((string) ($row['DescriptionOfInstrument'] ?? ''));
+                                if ($chargeLabel === '') {
+                                    $chargeLabel = trim((string) ($row['PropertyCharges'] ?? ''));
+                                }
+                                if ($chargeLabel === '') {
+                                    $chargeLabel = trim((string) ($row['BankName'] ?? ''));
+                                }
+                                echo View::e($chargeLabel !== '' ? $chargeLabel : '—');
+                                ?>
                             </a>
                         </td>
                         <td><?= View::e((string) ($row['DateOfCertificate'] ?? '—')) ?></td>
                         <td><?= View::e($money($row['Amount'] ?? null)) ?></td>
-                        <td><?= View::e(mb_strimwidth((string) ($row['ParticularsOfProperty'] ?? '—'), 0, 120, '…')) ?></td>
+                        <td><?= View::e(mb_strimwidth((string) ((($row['PropertyCharges'] ?? '') !== '') ? $row['PropertyCharges'] : ($row['ParticularsOfProperty'] ?? '—')), 0, 120, '…')) ?></td>
                         <td class="actions-cell">
                             <a class="btn-link btn-link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">Open</a>
                             <a class="btn-link" href="/charges/<?= (int) $row['ChargeID'] ?>/edit">Edit</a>
@@ -213,8 +228,8 @@ $shareholders = $shareholders ?? [];
                 </tbody>
             </table>
         </div>
-    <?php elseif ($tab === 'contextreport'): ?>
-        <form class="context-report-panel" method="post" action="/companies/<?= (int) $company['CompanyID'] ?>/context-report">
+    <?php elseif ($tab === 'contentreport'): ?>
+        <form class="context-report-panel" method="post" action="/companies/<?= (int) $company['CompanyID'] ?>/content-report">
             <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
             <div class="context-report-head">
                 <h3>Content of the report</h3>
@@ -233,39 +248,14 @@ $shareholders = $shareholders ?? [];
                     </label>
                 <?php endforeach; ?>
             </div>
+            <div class="content-report-remarks">
+                <label for="ChargeRemarks">Remarks</label>
+                <textarea id="ChargeRemarks" name="ChargeRemarks" rows="4" placeholder="Add remarks about charges"><?= View::e((string) ($company['ChargeRemarks'] ?? '')) ?></textarea>
+                <div class="muted">Add remarks about charges for the report.</div>
+            </div>
             <div class="form-actions">
                 <button class="btn btn-accent" type="submit">Save contents</button>
             </div>
         </form>
-    <?php else: ?>
-        <div class="directors-toolbar" style="gap:0.6rem;flex-wrap:wrap">
-            <a class="btn btn-accent" href="/reports/<?= (int) $company['CompanyID'] ?>/pdf/file" target="_blank" rel="noopener">Open PDF</a>
-            <a class="btn btn-ghost" href="/reports/<?= (int) $company['CompanyID'] ?>/pdf/file?download=1">Download</a>
-            <a class="btn btn-ghost" href="/reports/<?= (int) $company['CompanyID'] ?>" target="_blank" rel="noopener">HTML report</a>
-        </div>
-        <div class="detail-grid company-reports-grid">
-            <dl class="kv">
-                <dt>Directors on record</dt>
-                <dd><?= count($directors) ?></dd>
-                <dt>Other shareholders on record</dt>
-                <dd><?= count($shareholders) ?></dd>
-                <dt>Charges on record</dt>
-                <dd><?= count($charges) ?></dd>
-                <dt>Date of last Form A</dt>
-                <dd><?= View::e((string) ($company['LatestFormADate'] ?? '—')) ?></dd>
-                <dt>Date of last Form 29/9</dt>
-                <dd><?= View::e((string) ($company['LatestForm29Date'] ?? '—')) ?></dd>
-            </dl>
-            <dl class="kv">
-                <dt>Legal advisor</dt>
-                <dd><?= View::e((string) ($company['LegalAdvisor'] ?? '—')) ?></dd>
-                <dt>Auditor</dt>
-                <dd><?= View::e((string) ($company['AuditorName'] ?? '—')) ?></dd>
-                <dt>Authorized capital</dt>
-                <dd><?= View::e($money($company['AuthorizedCapital'] ?? null)) ?></dd>
-                <dt>Paid-up capital</dt>
-                <dd><?= View::e($money($company['PaidUpCapital'] ?? null)) ?></dd>
-            </dl>
-        </div>
     <?php endif; ?>
 </section>

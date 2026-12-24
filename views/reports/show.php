@@ -172,6 +172,17 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
     </section>
 </article>
 
+<?php if (!$charges && !$chargeSections): ?>
+    <article class="secp-report secp-charge-page">
+        <h2>SUMMARY OF CHARGES</h2>
+        <p class="secp-charge-company"><?= View::e((string) $company['CompanyName']) ?></p>
+        <p>No charges on record.</p>
+        <?php if (trim((string) ($company['ChargeRemarks'] ?? '')) !== ''): ?>
+            <p><?= View::e((string) $company['ChargeRemarks']) ?></p>
+        <?php endif; ?>
+    </article>
+<?php endif; ?>
+
 <?php foreach ($chargeSections as $section): ?>
     <article class="secp-report secp-charge-page">
         <h2><?= View::e($section['title']) ?></h2>
@@ -260,6 +271,9 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
                 </table>
             <?php endif; ?>
         <?php endforeach; ?>
+        <?php if (trim((string) ($company['ChargeRemarks'] ?? '')) !== ''): ?>
+            <p class="secp-charge-remarks"><strong>Remarks:</strong> <?= View::e((string) $company['ChargeRemarks']) ?></p>
+        <?php endif; ?>
         <p class="secp-disclaimer">The search report is based on the documents and information available in the records of the subject company at the SECP, at the time of compilation of Report, cases in which report any part-file is missing will not be part of the report. Discrepancies/ shortcomings in the report if any must be reported in writing to company within 7 days from date of acknowledgement/receipt else it will be considered as correct</p>
     </article>
 <?php endforeach; ?>

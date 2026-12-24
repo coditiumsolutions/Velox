@@ -89,6 +89,7 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
     .charge-page { page-break-before: always; }
     .charge-page h2 { margin: 0 0 3pt; font-size: 14pt; text-align: center; }
     .charge-company, .charge-page h3 { margin: 7pt 0 4pt; font-size: 10pt; }
+    .charge-remarks { margin: 8pt 0 4pt; }
     .charges { margin-bottom: 8pt; font-size: 9pt; }
 </style>
 </head>
@@ -203,6 +204,17 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
     <p class="disclaimer">The report. Discrepancies / short comings in the report if any, must be reported in writing to Company within 7 days from date of acknowledgement/receipt else it will be considered as correct.</p>
 </div>
 
+<?php if (!$charges && !$chargeSections): ?>
+    <div class="charge-page">
+        <h2>SUMMARY OF CHARGES</h2>
+        <p class="charge-company"><?= View::e((string) $company['CompanyName']) ?></p>
+        <p>No charges on record.</p>
+        <?php if (trim((string) ($company['ChargeRemarks'] ?? '')) !== ''): ?>
+            <p><?= View::e((string) $company['ChargeRemarks']) ?></p>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
 <?php foreach ($chargeSections as $section): ?>
     <div class="charge-page">
         <h2><?= View::e($section['title']) ?></h2>
@@ -291,6 +303,9 @@ $searchFrom = $dateLong($company['DateOfIncorporation'] ?? '');
                 </table>
             <?php endif; ?>
         <?php endforeach; ?>
+        <?php if (trim((string) ($company['ChargeRemarks'] ?? '')) !== ''): ?>
+            <p class="charge-remarks"><strong>Remarks:</strong> <?= View::e((string) $company['ChargeRemarks']) ?></p>
+        <?php endif; ?>
         <p class="disclaimer">The search report is based on the documents and information available in the records of the subject company at the SECP, at the time of compilation of Report, cases in which report any part-file is missing will not be part of the report. Discrepancies/ shortcomings in the report if any must be reported in writing to company within 7 days from date of acknowledgement/receipt else it will be considered as correct</p>
     </div>
 <?php endforeach; ?>

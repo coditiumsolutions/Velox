@@ -34,6 +34,7 @@ $router->post('/companies', [$company, 'store']);
 $router->get('/companies/{id}/edit', [$company, 'edit']);
 $router->post('/companies/{id}', [$company, 'update']);
 $router->post('/companies/{id}/delete', [$company, 'destroy']);
+$router->post('/companies/{id}/content-report', [$company, 'saveContextReport']);
 $router->post('/companies/{id}/context-report', [$company, 'saveContextReport']);
 $router->get('/companies/{id}', [$company, 'show']);
 
@@ -64,6 +65,8 @@ $router->get('/shareholders/{id}', [$shareholder, 'show']);
 $report = new ReportController();
 $router->get('/reports', [$report, 'index']);
 $router->get('/reports/{id}/pdf/file', [$report, 'pdf']);
+$router->get('/reports/{id}/date-wise/file', [$report, 'dateWisePdf']);
+$router->get('/reports/{id}/bank-wise/file', [$report, 'bankWisePdf']);
 $router->get('/reports/{id}/pdf', [$report, 'pdfPreview']);
 $router->get('/reports/{id}', [$report, 'show']);
 

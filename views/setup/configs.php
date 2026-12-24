@@ -52,7 +52,7 @@ $contents = $contents ?? [];
     <div class="panel-head">
         <div>
             <h2>Contents</h2>
-            <div class="muted">Key: contents. These values appear as checkboxes on ContextReport.</div>
+            <div class="muted">Key: contents. These values appear as checkboxes on Content Report.</div>
         </div>
     </div>
     <form method="post" action="/setup/configs/contents" class="setup-form">

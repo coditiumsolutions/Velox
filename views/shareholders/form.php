@@ -39,13 +39,13 @@ $sharesValue = (string) ($shareholder['NoOfShares'] ?? $shareholder['NumberShare
         <?php endif; ?>
 
         <div class="form-grid">
-            <div class="form-group form-span-2">
+            <div class="form-group">
                 <label for="ShareholderName">Share Holder Name *</label>
                 <input id="ShareholderName" name="ShareholderName" required maxlength="250"
                        value="<?= View::e((string) ($shareholder['ShareholderName'] ?? '')) ?>">
                 <?php if (!empty($errors['ShareholderName'])): ?><div class="field-error"><?= View::e($errors['ShareholderName']) ?></div><?php endif; ?>
             </div>
-            <div class="form-group form-span-2">
+            <div class="form-group">
                 <label for="NumberShares">Number of Shares *</label>
                 <input id="NumberShares" name="NumberShares" required
                        value="<?= View::e($sharesValue) ?>" placeholder="1000000">
@@ -56,12 +56,12 @@ $sharesValue = (string) ($shareholder['NoOfShares'] ?? $shareholder['NumberShare
         <div class="shareholder-optional">
             <h3>Optional detail</h3>
             <div class="form-grid">
-                <div class="form-group form-span-2">
+                <div class="form-group">
                     <label for="FatherOrHusbandName">Father / Husband Name</label>
                     <input id="FatherOrHusbandName" name="FatherOrHusbandName" maxlength="250"
                            value="<?= View::e((string) ($shareholder['FatherOrHusbandName'] ?? '')) ?>">
                 </div>
-                <div class="form-group form-span-2">
+                <div class="form-group">
                     <label for="CNICNumber">CNIC / PPN No</label>
                     <input id="CNICNumber" name="CNICNumber" maxlength="15"
                            value="<?= View::e((string) ($shareholder['CNICNumber'] ?? '')) ?>">

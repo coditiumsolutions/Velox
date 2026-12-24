@@ -47,12 +47,8 @@ $show = static function ($value): string {
             <dd><?= View::e((string) $charge['CompanyName']) ?></dd>
             <dt>Sr No</dt>
             <dd><?= (int) $charge['SrNo'] ?></dd>
-            <dt>Form</dt>
-            <dd><?= View::e($show($charge['Form'] ?? null)) ?></dd>
-            <dt>Ranking of charge</dt>
-            <dd><?= View::e($show($charge['RankingOfCharge'] ?? null)) ?></dd>
-            <dt>Bank type</dt>
-            <dd><?= View::e($show($charge['BankType'] ?? null)) ?></dd>
+            <dt>Name of Bank / Financial Inst</dt>
+            <dd><?= View::e($show($charge['BankName'] ?? ($charge['BankType'] ?? null))) ?></dd>
             <dt>Amount</dt>
             <dd><?= View::e($money($charge['Amount'] ?? null)) ?></dd>
             <dt>Date of instrument</dt>
@@ -63,18 +59,10 @@ $show = static function ($value): string {
             <dd><?= View::e($show($charge['DateSatisfied'] ?? null)) ?></dd>
         </dl>
         <dl class="kv">
-            <dt>Description of instrument</dt>
-            <dd><?= View::e($show($charge['DescriptionOfInstrument'] ?? null)) ?></dd>
-            <dt>Property location</dt>
-            <dd><?= View::e($show($charge['PropertyLocation'] ?? null)) ?></dd>
-            <dt>Description of securities</dt>
-            <dd><?= View::e($show($charge['DescriptionOfSecurities'] ?? null)) ?></dd>
-            <dt>Particulars of property</dt>
-            <dd><?= View::e($show($charge['ParticularsOfProperty'] ?? null)) ?></dd>
+            <dt>Short particulars of property charged, mortgaged etc.</dt>
+            <dd><?= View::e($show($charge['PropertyCharges'] ?? ($charge['ParticularsOfProperty'] ?? null))) ?></dd>
             <dt>Remarks</dt>
             <dd><?= View::e($show($charge['Remarks'] ?? null)) ?></dd>
-            <dt>Remarks Form 17</dt>
-            <dd><?= View::e($show($charge['RemarksForm17'] ?? null)) ?></dd>
         </dl>
     </div>
 </section>

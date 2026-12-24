@@ -60,7 +60,7 @@ $money = static function ($value): string {
                         <input type="radio" name="company_id" value="<?= (int) $row['CompanyID'] ?>" form="generate-report-form" aria-label="Select <?= View::e((string) $row['CompanyName']) ?>">
                     </td>
                     <td>
-                        <a class="link-view" href="/companies/<?= (int) $row['CompanyID'] ?>?tab=reports">
+                        <a class="link-view" href="/companies/<?= (int) $row['CompanyID'] ?>?tab=reportpage">
                             <?= View::e((string) $row['CompanyName']) ?>
                         </a>
                         <div class="muted"><?= View::e((string) $row['RegistrationNo']) ?></div>

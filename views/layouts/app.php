@@ -36,7 +36,7 @@ $active = match (true) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="/assets/css/app.css?v=202612241612">
 </head>
 <body class="app-body">
 <?php require dirname(__DIR__) . '/partials/topbar.php'; ?>
@@ -45,10 +45,8 @@ $active = match (true) {
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
 
     <aside class="app-sidebar" id="app-sidebar" data-app-sidebar>
-        <div class="sidebar-head">
-            <span class="sidebar-label">Menu</span>
-            <button type="button" class="sidebar-close-btn" data-sidebar-close aria-label="Hide sidebar">×</button>
-        </div>
+        <button type="button" class="sidebar-close-btn" data-sidebar-close aria-label="Hide sidebar">×</button>
+        <div class="sidebar-brand" role="img" aria-label="FBR Pakistan"></div>
         <nav class="app-nav">
             <?php if ($isSetup): ?>
                 <a href="/setup/users" class="<?= $setupSection === 'users' ? 'active' : '' ?>">Users</a>
@@ -84,13 +82,42 @@ $active = match (true) {
                     <span class="sidebar-toggle-icon" aria-hidden="true">☰</span>
                     <span data-sidebar-toggle-label>Hide menu</span>
                 </button>
-            </div>
-            <div class="topbar-user">
-                <span class="muted"><?= View::e($user['name'] ?? 'Staff') ?></span>
-                <form method="post" action="/logout">
-                    <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
-                    <button class="btn btn-accent" type="submit">Logout</button>
-                </form>
+                <?php if ($companyIdFromUrl > 0 && !empty($company)): ?>
+                    <div class="topbar-company-title">
+                        <strong><?= View::e((string) $company['CompanyName']) ?></strong>
+                        <span>Reg. No <?= View::e((string) $company['RegistrationNo']) ?></span>
+                    </div>
+                    <div class="topbar-actions-menu" data-company-actions-menu>
+                        <button type="button" class="btn topbar-actions-toggle" data-company-actions-toggle aria-expanded="false" aria-haspopup="true">
+                            Actions
+                            <span class="menu-twistie" aria-hidden="true"></span>
+                        </button>
+                        <div class="topbar-actions-dropdown" data-company-actions-dropdown hidden>
+                            <a href="/reports/<?= $companyIdFromUrl ?>/pdf/file" target="_blank" rel="noopener">Open PDF</a>
+                            <a href="/reports/<?= $companyIdFromUrl ?>/pdf/file?download=1">Download</a>
+                            <a href="/reports/<?= $companyIdFromUrl ?>" target="_blank" rel="noopener">HTML report</a>
+                            <a href="/companies/<?= $companyIdFromUrl ?>/edit">Edit</a>
+                            <form method="post" action="/companies/<?= $companyIdFromUrl ?>/delete" onsubmit="return confirm('Delete this company and related records?');">
+                                <input type="hidden" name="_token" value="<?= View::e((string) ($_SESSION['_csrf'] ?? '')) ?>">
+                                <button type="submit">Delete</button>
+                            </form>
+                            <a href="/companies">← Back</a>
+                        </div>
+                    </div>
+                    <div class="company-reports-menu" data-company-reports-menu>
+                        <button type="button" class="btn btn-report" data-company-reports-toggle aria-expanded="false" aria-haspopup="true">
+                            Reports
+                            <span class="menu-twistie" aria-hidden="true"></span>
+                        </button>
+                        <div class="company-reports-dropdown" data-company-reports-dropdown hidden>
+                            <a class="btn btn-report" href="/reports/<?= $companyIdFromUrl ?>/pdf/file" target="_blank" rel="noopener">Covering Report</a>
+                            <a class="btn btn-report" href="/reports/<?= $companyIdFromUrl ?>/date-wise/file" target="_blank" rel="noopener">Date Wise Report</a>
+                            <a class="btn btn-report" href="/reports/<?= $companyIdFromUrl ?>/bank-wise/file" target="_blank" rel="noopener">Bank Wise Report</a>
+                            <button type="button" class="btn btn-report">Security Wise Report</button>
+                            <button type="button" class="btn btn-report">Joint Charges</button>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
         </header>
         <main class="app-content">
@@ -142,6 +169,70 @@ $active = match (true) {
   backdrop?.addEventListener('click', () => setHidden(true));
   mq.addEventListener('change', sync);
   sync();
+})();
+</script>
+<script>
+(() => {
+  const menu = document.querySelector('[data-company-actions-menu]');
+  const toggle = document.querySelector('[data-company-actions-toggle]');
+  const dropdown = document.querySelector('[data-company-actions-dropdown]');
+  if (!menu || !toggle || !dropdown) return;
+
+  const setOpen = (open) => {
+    menu.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    dropdown.hidden = !open;
+  };
+
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const reportsMenu = document.querySelector('[data-company-reports-menu]');
+    const reportsToggle = document.querySelector('[data-company-reports-toggle]');
+    const reportsDropdown = document.querySelector('[data-company-reports-dropdown]');
+    if (reportsMenu && reportsToggle && reportsDropdown) {
+      reportsMenu.classList.remove('is-open');
+      reportsToggle.setAttribute('aria-expanded', 'false');
+      reportsDropdown.hidden = true;
+    }
+    setOpen(dropdown.hidden);
+  });
+  dropdown.addEventListener('click', (event) => event.stopPropagation());
+  document.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+})();
+</script>
+<script>
+(() => {
+  const menu = document.querySelector('[data-company-reports-menu]');
+  const toggle = document.querySelector('[data-company-reports-toggle]');
+  const dropdown = document.querySelector('[data-company-reports-dropdown]');
+  if (!menu || !toggle || !dropdown) return;
+
+  const setOpen = (open) => {
+    menu.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    dropdown.hidden = !open;
+  };
+
+  toggle.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const actionsMenu = document.querySelector('[data-company-actions-menu]');
+    const actionsToggle = document.querySelector('[data-company-actions-toggle]');
+    const actionsDropdown = document.querySelector('[data-company-actions-dropdown]');
+    if (actionsMenu && actionsToggle && actionsDropdown) {
+      actionsMenu.classList.remove('is-open');
+      actionsToggle.setAttribute('aria-expanded', 'false');
+      actionsDropdown.hidden = true;
+    }
+    setOpen(dropdown.hidden);
+  });
+  dropdown.addEventListener('click', (event) => event.stopPropagation());
+  document.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') setOpen(false);
+  });
 })();
 </script>
 </body>

@@ -41,7 +41,7 @@ $money = static function ($value): string {
                 <th>Instrument date</th>
                 <th>Description</th>
                 <th>Amount</th>
-                <th>Bank type</th>
+                <th>Name of Bank</th>
                 <th>Actions</th>
             </tr>
             </thead>
@@ -61,11 +61,20 @@ $money = static function ($value): string {
                     <td><?= View::e((string) ($row['DateOfInstrument'] ?? '—')) ?></td>
                     <td>
                         <a class="link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">
-                            <?= View::e(mb_strimwidth((string) ($row['DescriptionOfInstrument'] ?? '—'), 0, 80, '…')) ?>
+                            <?php
+                            $chargeLabel = trim((string) ($row['DescriptionOfInstrument'] ?? ''));
+                            if ($chargeLabel === '') {
+                                $chargeLabel = trim((string) ($row['PropertyCharges'] ?? ''));
+                            }
+                            if ($chargeLabel === '') {
+                                $chargeLabel = trim((string) ($row['BankName'] ?? ''));
+                            }
+                            echo View::e(mb_strimwidth($chargeLabel !== '' ? $chargeLabel : '—', 0, 80, '…'));
+                            ?>
                         </a>
                     </td>
                     <td><?= View::e($money($row['Amount'] ?? null)) ?></td>
-                    <td><?= View::e((string) ($row['BankType'] ?? '—')) ?></td>
+                    <td><?= View::e((string) (($row['BankName'] ?? '') !== '' ? $row['BankName'] : ($row['BankType'] ?? '—'))) ?></td>
                     <td class="actions-cell">
                         <a class="btn-link btn-link-view" href="/charges/<?= (int) $row['ChargeID'] ?>">Open</a>
                         <a class="btn-link" href="/charges/<?= (int) $row['ChargeID'] ?>/edit">Edit</a>

@@ -215,16 +215,23 @@ final class CompanyController
                 }
             }
 
+            $remarks = trim((string) ($_POST['ChargeRemarks'] ?? ''));
+            $updateRemarks = $pdo->prepare('UPDATE Companies SET ChargeRemarks = :remarks WHERE CompanyID = :id');
+            $updateRemarks->execute([
+                ':remarks' => $remarks !== '' ? $remarks : null,
+                ':id' => $companyId,
+            ]);
+
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
-            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Could not save context report contents.'];
-            header('Location: /companies/' . $companyId . '?tab=contextreport');
+            $_SESSION['flash'] = ['type' => 'error', 'message' => 'Could not save content report.'];
+            header('Location: /companies/' . $companyId . '?tab=contentreport');
             exit;
         }
 
-        $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Context report contents saved.'];
-        header('Location: /companies/' . $companyId . '?tab=contextreport');
+        $_SESSION['flash'] = ['type' => 'ok', 'message' => 'Content report saved.'];
+        header('Location: /companies/' . $companyId . '?tab=contentreport');
         exit;
     }
 

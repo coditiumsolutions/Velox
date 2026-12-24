@@ -111,9 +111,9 @@ final class DirectorController
             'user' => Auth::user(),
             'mode' => 'create',
             'director' => $this->emptyDirector($companyId),
-            'companies' => $this->companyOptions(),
+            'companies' => [],
             'returnCompanyId' => $companyId,
-            'errors' => [],
+            'errors' => $companyId > 0 ? [] : ['CompanyID' => 'Add a director from a company Directors tab.'],
         ], 'layouts/app');
     }
 
@@ -122,15 +122,15 @@ final class DirectorController
         Auth::requireLogin();
         $this->assertCsrf();
 
-        $returnCompanyId = (int) ($_POST['return_company_id'] ?? 0);
-        $data = $this->validatedInput();
+        $returnCompanyId = (int) ($_POST['return_company_id'] ?? $_POST['CompanyID'] ?? 0);
+        $data = $this->validatedInput($returnCompanyId > 0 ? $returnCompanyId : null);
         if ($data['errors']) {
             View::render('directors/form', [
                 'title' => 'Add Director — Velox',
                 'user' => Auth::user(),
                 'mode' => 'create',
                 'director' => $data['values'],
-                'companies' => $this->companyOptions(),
+                'companies' => [],
                 'returnCompanyId' => $returnCompanyId,
                 'errors' => $data['errors'],
             ], 'layouts/app');
@@ -161,7 +161,7 @@ final class DirectorController
                 'user' => Auth::user(),
                 'mode' => 'create',
                 'director' => $data['values'],
-                'companies' => $this->companyOptions(),
+                'companies' => [],
                 'returnCompanyId' => $returnCompanyId,
                 'errors' => ['form' => 'Could not add director.'],
             ], 'layouts/app');
@@ -315,10 +315,12 @@ final class DirectorController
     }
 
     /** @return array{values: array<string, mixed>, bind: array<string, mixed>, errors: array<string, string>} */
-    private function validatedInput(): array
+    private function validatedInput(?int $forcedCompanyId = null): array
     {
         $values = [
-            'CompanyID' => trim((string) ($_POST['CompanyID'] ?? '')),
+            'CompanyID' => $forcedCompanyId !== null
+                ? (string) $forcedCompanyId
+                : trim((string) ($_POST['CompanyID'] ?? '')),
             'DirectorName' => trim((string) ($_POST['DirectorName'] ?? '')),
             'Address' => trim((string) ($_POST['Address'] ?? '')),
             'NoOfShares' => trim((string) ($_POST['NoOfShares'] ?? '')),
@@ -331,7 +333,9 @@ final class DirectorController
         $errors = [];
         $companyId = (int) $values['CompanyID'];
         if ($companyId <= 0 || !$this->companyExists($companyId)) {
-            $errors['CompanyID'] = 'Select a valid company.';
+            $errors['CompanyID'] = $forcedCompanyId !== null
+                ? 'Add a director from a company Directors tab.'
+                : 'Select a valid company.';
         }
         if ($values['DirectorName'] === '') {
             $errors['DirectorName'] = 'Director name is required.';

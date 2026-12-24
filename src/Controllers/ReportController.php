@@ -155,6 +155,129 @@ final class ReportController
         echo $pdf;
     }
 
+    public function dateWisePdf(string $id): void
+    {
+        Auth::requireLogin();
+
+        $data = $this->reportData((int) $id);
+        if ($data === null) {
+            $this->notFound();
+            return;
+        }
+
+        $data['title'] = 'Date Wise Report — ' . $data['company']['CompanyName'];
+        $data['printedOn'] = date('m/d/Y');
+
+        try {
+            ob_start();
+            View::render('reports/date-wise', $data, null);
+            $html = (string) ob_get_clean();
+
+            $options = new Options();
+            $options->set('defaultFont', 'Times');
+            $options->set('isRemoteEnabled', false);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->setChroot(dirname(__DIR__, 2));
+
+            $dompdf = new Dompdf($options);
+            $dompdf->setPaper('A4', 'landscape');
+            $dompdf->loadHtml($html, 'UTF-8');
+            $dompdf->render();
+
+            $canvas = $dompdf->getCanvas();
+            $canvas->page_text(
+                $canvas->get_width() - 90,
+                $canvas->get_height() - 24,
+                'Page {PAGE_NUM} of {PAGE_COUNT}',
+                $dompdf->getFontMetrics()->getFont('Times'),
+                8,
+                [0, 0, 0]
+            );
+
+            $pdf = (string) $dompdf->output();
+        } catch (Throwable $e) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            error_log('Date wise PDF failed for company ' . $id . ': ' . $e->getMessage());
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+            echo 'Could not generate the date wise report. ' . $e->getMessage();
+            return;
+        }
+
+        $slug = trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) $data['company']['CompanyName']), '-');
+        $filename = 'Date-Wise-Report-' . ($slug !== '' ? $slug : $id) . '.pdf';
+        $disposition = isset($_GET['download']) ? 'attachment' : 'inline';
+
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: ' . $disposition . '; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdf));
+        header('Cache-Control: private, no-store');
+        echo $pdf;
+    }
+
+    public function bankWisePdf(string $id): void
+    {
+        Auth::requireLogin();
+
+        $data = $this->reportData((int) $id);
+        if ($data === null) {
+            $this->notFound();
+            return;
+        }
+
+        $data['title'] = 'Bank Wise Report — ' . $data['company']['CompanyName'];
+
+        try {
+            ob_start();
+            View::render('reports/bank-wise', $data, null);
+            $html = (string) ob_get_clean();
+
+            $options = new Options();
+            $options->set('defaultFont', 'Times');
+            $options->set('isRemoteEnabled', false);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->setChroot(dirname(__DIR__, 2));
+
+            $dompdf = new Dompdf($options);
+            $dompdf->setPaper('letter', 'portrait');
+            $dompdf->loadHtml($html, 'UTF-8');
+            $dompdf->render();
+
+            $canvas = $dompdf->getCanvas();
+            $canvas->page_text(
+                $canvas->get_width() - 108,
+                $canvas->get_height() - 36,
+                'Page {PAGE_NUM} of {PAGE_COUNT}',
+                $dompdf->getFontMetrics()->getFont('Times'),
+                10,
+                [0, 0, 0]
+            );
+
+            $pdf = (string) $dompdf->output();
+        } catch (Throwable $e) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            error_log('Bank wise PDF failed for company ' . $id . ': ' . $e->getMessage());
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=UTF-8');
+            echo 'Could not generate the bank wise report. ' . $e->getMessage();
+            return;
+        }
+
+        $slug = trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', (string) $data['company']['CompanyName']), '-');
+        $filename = 'Bank-Wise-Report-' . ($slug !== '' ? $slug : $id) . '.pdf';
+        $disposition = isset($_GET['download']) ? 'attachment' : 'inline';
+
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: ' . $disposition . '; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdf));
+        header('Cache-Control: private, no-store');
+        echo $pdf;
+    }
+
     private function notFound(): void
     {
         http_response_code(404);
@@ -192,7 +315,7 @@ final class ReportController
 
         $charges = $pdo->prepare(
             'SELECT SrNo, DateOfInstrument, DescriptionOfInstrument, DateOfCertificate,
-                    Amount, ParticularsOfProperty, Remarks, BankType, DateSatisfied,
+                    Amount, ParticularsOfProperty, PropertyCharges, Remarks, BankType, BankName, DateSatisfied,
                     Form, RankingOfCharge, DescriptionOfSecurities
              FROM CompanyCharges
              WHERE CompanyID = :id
@@ -211,7 +334,12 @@ final class ReportController
 
         $chargeRows = $charges->fetchAll();
         foreach ($chargeRows as &$chargeRow) {
-            $chargeRow['BankName'] = $this->bankName($chargeRow);
+            $storedBank = trim((string) ($chargeRow['BankName'] ?? ''));
+            $chargeRow['BankName'] = $storedBank !== '' ? $storedBank : $this->bankName($chargeRow);
+            $propertyCharges = trim((string) ($chargeRow['PropertyCharges'] ?? ''));
+            if ($propertyCharges !== '') {
+                $chargeRow['ParticularsOfProperty'] = $propertyCharges;
+            }
         }
         unset($chargeRow);
         $contentValues = array_map(
